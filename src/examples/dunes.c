@@ -1312,7 +1312,7 @@ static void init_pipelines(wgpu_context_t* wgpu_context)
     state.animated_pipeline = wgpuDeviceCreateRenderPipeline(
       wgpu_context->device,
       &(WGPURenderPipelineDescriptor){
-        .label    = STRVIEW("Dunes - Animated pipeline"),
+        .label    = STRVIEW("Dunes Animated - Render pipeline"),
         .layout   = state.animated_pl,
         .vertex   = {.module      = sm,
                      .entryPoint  = STRVIEW("vertexMain"),
