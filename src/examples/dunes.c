@@ -1349,7 +1349,7 @@ static void init_pipelines(wgpu_context_t* wgpu_context)
     state.particle_pipeline = wgpuDeviceCreateRenderPipeline(
       wgpu_context->device,
       &(WGPURenderPipelineDescriptor){
-        .label    = STRVIEW("Dunes - Particle pipeline"),
+        .label    = STRVIEW("Dunes Particle - Render pipeline"),
         .layout   = state.particle_pl,
         .vertex   = {.module      = sm,
                      .entryPoint  = STRVIEW("vertexMain"),
