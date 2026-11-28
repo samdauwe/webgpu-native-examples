@@ -1339,9 +1339,11 @@ static void init_pipelines(wgpu_context_t* wgpu_context)
   {
     state.particle_pl = wgpuDeviceCreatePipelineLayout(
       wgpu_context->device,
-      &(WGPUPipelineLayoutDescriptor){.label = STRVIEW("Dunes - Particle PL"),
-                                      .bindGroupLayoutCount = 1,
-                                      .bindGroupLayouts = &state.particle_bgl});
+      &(WGPUPipelineLayoutDescriptor){
+        .label                = STRVIEW("Dunes Particle - Pipeline layout"),
+        .bindGroupLayoutCount = 1,
+        .bindGroupLayouts     = &state.particle_bgl,
+      });
     WGPUShaderModule sm = wgpu_create_shader_module(
       wgpu_context->device, dunes_soft_particle_shader_wgsl);
     state.particle_pipeline = wgpuDeviceCreateRenderPipeline(
