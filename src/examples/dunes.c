@@ -1386,7 +1386,7 @@ static void init_pipelines(wgpu_context_t* wgpu_context)
     state.depth_pipeline = wgpuDeviceCreateRenderPipeline(
       wgpu_context->device,
       &(WGPURenderPipelineDescriptor){
-        .label        = STRVIEW("Dunes - Depth pipeline"),
+        .label        = STRVIEW("Dunes Depth - Render pipeline"),
         .layout       = state.depth_pl,
         .vertex       = {.module      = sm,
                          .entryPoint  = STRVIEW("vertexMain"),
