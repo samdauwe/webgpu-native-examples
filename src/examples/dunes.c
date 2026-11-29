@@ -1376,10 +1376,11 @@ static void init_pipelines(wgpu_context_t* wgpu_context)
   /* --- Depth-only pipeline (renders dunes to offscreen depth) --- */
   {
     state.depth_pl = wgpuDeviceCreatePipelineLayout(
-      wgpu_context->device,
-      &(WGPUPipelineLayoutDescriptor){.label = STRVIEW("Dunes - Depth PL"),
-                                      .bindGroupLayoutCount = 1,
-                                      .bindGroupLayouts = &state.depth_bgl});
+      wgpu_context->device, &(WGPUPipelineLayoutDescriptor){
+                              .label = STRVIEW("Dunes Depth - Pipeline layout"),
+                              .bindGroupLayoutCount = 1,
+                              .bindGroupLayouts     = &state.depth_bgl,
+                            });
     WGPUShaderModule sm  = wgpu_create_shader_module(wgpu_context->device,
                                                      dunes_depth_shader_wgsl);
     state.depth_pipeline = wgpuDeviceCreateRenderPipeline(
