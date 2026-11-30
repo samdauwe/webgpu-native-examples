@@ -296,7 +296,7 @@ static void init_depth_texture(wgpu_context_t* wgpu_context)
   ASSERT(state.depth_texture.handle != NULL);
 
   WGPUTextureViewDescriptor vdesc = {
-    .label           = STRVIEW("Fur - Depth texture view"),
+    .label           = STRVIEW("Fur Depth - texture view"),
     .format          = FUR_DEPTH_FORMAT,
     .dimension       = WGPUTextureViewDimension_2D,
     .baseMipLevel    = 0,
