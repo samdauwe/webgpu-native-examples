@@ -395,7 +395,7 @@ static void init_bind_group_layouts(wgpu_context_t* wgpu_context)
     state.common_bgl = wgpuDeviceCreateBindGroupLayout(
       wgpu_context->device,
       &(WGPUBindGroupLayoutDescriptor){
-        .label      = STRVIEW("Fur - Common bind group layout"),
+        .label      = STRVIEW("Fur Common - Bind group layout"),
         .entryCount = (uint32_t)ARRAY_SIZE(entries),
         .entries    = entries,
       });
