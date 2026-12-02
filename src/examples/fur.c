@@ -486,7 +486,7 @@ static void init_bind_groups(wgpu_context_t* wgpu_context)
     };
     state.diffuse_bg = wgpuDeviceCreateBindGroup(
       wgpu_context->device, &(WGPUBindGroupDescriptor){
-                              .label      = STRVIEW("Fur - Diffuse bind group"),
+                              .label      = STRVIEW("Fur Diffuse - Bind group"),
                               .layout     = state.common_bgl,
                               .entryCount = (uint32_t)ARRAY_SIZE(entries),
                               .entries    = entries,
