@@ -465,7 +465,7 @@ static void init_bind_groups(wgpu_context_t* wgpu_context)
     };
     state.vignette_bg = wgpuDeviceCreateBindGroup(
       wgpu_context->device, &(WGPUBindGroupDescriptor){
-                              .label  = STRVIEW("Fur - Vignette bind group"),
+                              .label  = STRVIEW("Fur Vignette - Bind group"),
                               .layout = state.common_bgl,
                               .entryCount = (uint32_t)ARRAY_SIZE(entries),
                               .entries    = entries,
