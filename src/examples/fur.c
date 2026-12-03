@@ -533,7 +533,7 @@ static void init_pipelines(wgpu_context_t* wgpu_context)
     state.vignette_pipeline_layout = wgpuDeviceCreatePipelineLayout(
       wgpu_context->device,
       &(WGPUPipelineLayoutDescriptor){
-        .label                = STRVIEW("Fur - Vignette pipeline layout"),
+        .label                = STRVIEW("Fur Vignette - Pipeline layout"),
         .bindGroupLayoutCount = 1,
         .bindGroupLayouts     = &state.common_bgl,
       });
