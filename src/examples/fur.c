@@ -509,7 +509,7 @@ static void init_bind_groups(wgpu_context_t* wgpu_context)
     };
     state.fur_bg = wgpuDeviceCreateBindGroup(
       wgpu_context->device, &(WGPUBindGroupDescriptor){
-                              .label      = STRVIEW("Fur - Shell bind group"),
+                              .label      = STRVIEW("Fur Shell - Bind group"),
                               .layout     = state.fur_bgl,
                               .entryCount = (uint32_t)ARRAY_SIZE(entries),
                               .entries    = entries,
