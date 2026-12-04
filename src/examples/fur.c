@@ -590,7 +590,7 @@ static void init_pipelines(wgpu_context_t* wgpu_context)
   {
     state.diffuse_pipeline_layout = wgpuDeviceCreatePipelineLayout(
       wgpu_context->device, &(WGPUPipelineLayoutDescriptor){
-                              .label = STRVIEW("Fur - Diffuse pipeline layout"),
+                              .label = STRVIEW("Fur Diffuse - Pipeline layout"),
                               .bindGroupLayoutCount = 1,
                               .bindGroupLayouts     = &state.common_bgl,
                             });
