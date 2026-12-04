@@ -615,7 +615,7 @@ static void init_pipelines(wgpu_context_t* wgpu_context)
     state.diffuse_pipeline = wgpuDeviceCreateRenderPipeline(
       wgpu_context->device,
       &(WGPURenderPipelineDescriptor){
-        .label  = STRVIEW("Fur - Diffuse pipeline"),
+        .label  = STRVIEW("Fur Diffuse - Render pipeline"),
         .layout = state.diffuse_pipeline_layout,
         .vertex = {
           .module      = vert,
