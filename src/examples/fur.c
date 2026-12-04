@@ -557,7 +557,7 @@ static void init_pipelines(wgpu_context_t* wgpu_context)
     state.vignette_pipeline = wgpuDeviceCreateRenderPipeline(
       wgpu_context->device,
       &(WGPURenderPipelineDescriptor){
-        .label  = STRVIEW("Fur - Vignette pipeline"),
+        .label  = STRVIEW("Fur Vignette - Render pipeline"),
         .layout = state.vignette_pipeline_layout,
         .vertex = {
           .module      = vert,
