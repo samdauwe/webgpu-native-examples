@@ -648,7 +648,7 @@ static void init_pipelines(wgpu_context_t* wgpu_context)
   {
     state.fur_pipeline_layout = wgpuDeviceCreatePipelineLayout(
       wgpu_context->device, &(WGPUPipelineLayoutDescriptor){
-                              .label = STRVIEW("Fur - Shell pipeline layout"),
+                              .label = STRVIEW("Fur Shell - Pipeline layout"),
                               .bindGroupLayoutCount = 1,
                               .bindGroupLayouts     = &state.fur_bgl,
                             });
