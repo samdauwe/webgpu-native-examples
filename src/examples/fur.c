@@ -688,7 +688,7 @@ static void init_pipelines(wgpu_context_t* wgpu_context)
     state.fur_pipeline = wgpuDeviceCreateRenderPipeline(
       wgpu_context->device,
       &(WGPURenderPipelineDescriptor){
-        .label  = STRVIEW("Fur - Shell pipeline"),
+        .label  = STRVIEW("Fur Shell - Render pipeline"),
         .layout = state.fur_pipeline_layout,
         .vertex = {
           .module      = vert,
