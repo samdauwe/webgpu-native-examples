@@ -738,7 +738,7 @@ static void init_vignette_buffer(wgpu_context_t* wgpu_context)
 
   state.vignette_vb = wgpu_create_buffer(
     wgpu_context, &(wgpu_buffer_desc_t){
-                    .label = "Fur - Vignette vertex buffer",
+                    .label = "Fur Vignette - Vertex buffer",
                     .usage = WGPUBufferUsage_CopyDst | WGPUBufferUsage_Vertex,
                     .size  = sizeof(verts),
                     .initial.data = verts,
