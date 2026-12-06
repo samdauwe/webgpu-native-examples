@@ -754,7 +754,7 @@ static void init_model_buffers(wgpu_context_t* wgpu_context)
   /* Pre-allocate buffers; data filled by upload_pending_model_data() */
   state.model.index_buffer = wgpu_create_buffer(
     wgpu_context, &(wgpu_buffer_desc_t){
-                    .label = "Fur - Model index buffer",
+                    .label = "Fur Model - index buffer",
                     .usage = WGPUBufferUsage_CopyDst | WGPUBufferUsage_Index,
                     .size  = FUR_IDX_BUF_SIZE,
                   });
