@@ -398,7 +398,7 @@ static void init_pipeline_layout(wgpu_context_t* wgpu_context)
     state.bind_group_layouts.textures = wgpuDeviceCreateBindGroupLayout(
       wgpu_context->device,
       &(WGPUBindGroupLayoutDescriptor){
-        .label      = STRVIEW("Bind group layout - Sea color texture"),
+        .label      = STRVIEW("Sea color texture - Bind group layout"),
         .entryCount = (uint32_t)ARRAY_SIZE(bgl_entries),
         .entries    = bgl_entries,
       });
