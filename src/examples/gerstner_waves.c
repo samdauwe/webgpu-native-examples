@@ -468,7 +468,7 @@ static void init_texture_bind_group(wgpu_context_t* wgpu_context)
     }
   };
   WGPUBindGroupDescriptor bg_desc = {
-    .label      = STRVIEW("Bind group - Sea color texture"),
+    .label      = STRVIEW("Sea color texture - Bind group"),
     .layout     = state.bind_group_layouts.textures,
     .entryCount = (uint32_t)ARRAY_SIZE(bg_entries),
     .entries    = bg_entries,
