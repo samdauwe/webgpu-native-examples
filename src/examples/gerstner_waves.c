@@ -364,7 +364,7 @@ static void init_pipeline_layout(wgpu_context_t* wgpu_context)
     state.bind_group_layouts.uniforms = wgpuDeviceCreateBindGroupLayout(
       wgpu_context->device,
       &(WGPUBindGroupLayoutDescriptor){
-        .label      = STRVIEW("Bind group layout - Gerstner Waves mesh"),
+        .label      = STRVIEW("Gerstner Waves mesh - Bind group layout"),
         .entryCount = (uint32_t)ARRAY_SIZE(bgl_entries),
         .entries    = bgl_entries,
       });
