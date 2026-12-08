@@ -669,7 +669,7 @@ static void init_uniform_buffers(struct wgpu_context_t* wgpu_context)
   /* Gerstner Waves parameters buffer */
   state.uniform_buffers.gerstner_wave_params = wgpu_create_buffer(
     wgpu_context, &(wgpu_buffer_desc_t){
-                    .label = "Gerstner Waves - Parameters uniform buffer",
+                    .label = "Gerstner Waves Parameters - uniform buffer",
                     .usage = WGPUBufferUsage_CopyDst | WGPUBufferUsage_Uniform,
                     .size  = sizeof(state.gerstner_wave_params),
                   });
