@@ -495,16 +495,16 @@ static void init_pipeline(wgpu_context_t* wgpu_context)
     });
   depth_stencil_state.depthCompare = WGPUCompareFunction_Less;
 
-  // Vertex buffer layout
+  /* Vertex buffer layout */
   WGPU_VERTEX_BUFFER_LAYOUT(
     plane, sizeof(plane_vertex_t),
-    // Attribute location 0: Position
+    /* Attribute location 0: Position */
     WGPU_VERTATTR_DESC(0, WGPUVertexFormat_Float32x3,
                        offsetof(plane_vertex_t, position)),
-    // Attribute location 1: Normal
+    /* Attribute location 1: Normal */
     WGPU_VERTATTR_DESC(1, WGPUVertexFormat_Float32x3,
                        offsetof(plane_vertex_t, normal)),
-    // Attribute location 2: UV
+    /* Attribute location 2: UV */
     WGPU_VERTATTR_DESC(2, WGPUVertexFormat_Float32x2,
                        offsetof(plane_vertex_t, uv)))
 
