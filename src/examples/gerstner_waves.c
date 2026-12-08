@@ -661,7 +661,7 @@ static void init_uniform_buffers(struct wgpu_context_t* wgpu_context)
   /* Scene uniform buffer */
   state.uniform_buffers.scene = wgpu_create_buffer(
     wgpu_context, &(wgpu_buffer_desc_t){
-                    .label = "Gerstner Waves - Scene uniform buffer",
+                    .label = "Gerstner Waves Scene - Uniform buffer",
                     .usage = WGPUBufferUsage_CopyDst | WGPUBufferUsage_Uniform,
                     .size  = sizeof(state.scene_data),
                   });
