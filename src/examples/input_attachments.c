@@ -361,14 +361,14 @@ static void create_model_buffers(struct wgpu_context_t* wgpu_context)
 
   /* Upload index buffer */
   if (m->index_count > 0) {
-    size_t ib_size = m->index_count * sizeof(uint32_t);
-    state.index_buffer
-      = wgpuDeviceCreateBuffer(device, &(WGPUBufferDescriptor){
-                                         .label = STRVIEW("Scene Index Buffer"),
-                                         .usage = WGPUBufferUsage_Index,
-                                         .size  = ib_size,
-                                         .mappedAtCreation = true,
-                                       });
+    size_t ib_size     = m->index_count * sizeof(uint32_t);
+    state.index_buffer = wgpuDeviceCreateBuffer(
+      device, &(WGPUBufferDescriptor){
+                .label            = STRVIEW("Scene + Index Buffer"),
+                .usage            = WGPUBufferUsage_Index,
+                .size             = ib_size,
+                .mappedAtCreation = true,
+              });
     void* idata = wgpuBufferGetMappedRange(state.index_buffer, 0, ib_size);
     memcpy(idata, m->indices, ib_size);
     wgpuBufferUnmap(state.index_buffer);
