@@ -386,7 +386,7 @@ static void init_uniform_buffers(struct wgpu_context_t* wgpu_context)
   /* Matrices UBO: projection + model + view (3 x mat4 = 192 bytes) */
   state.matrices_ubo = wgpuDeviceCreateBuffer(
     device, &(WGPUBufferDescriptor){
-              .label = STRVIEW("Matrices UBO"),
+              .label = STRVIEW("Matrices - Uniform buffer"),
               .usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst,
               .size  = sizeof(state.ubo_matrices),
             });
