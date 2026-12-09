@@ -347,13 +347,13 @@ static void create_model_buffers(struct wgpu_context_t* wgpu_context)
   gltf_model_bake_node_transforms(m, xformed, &load_desc);
 
   /* Upload vertex buffer */
-  state.vertex_buffer
-    = wgpuDeviceCreateBuffer(device, &(WGPUBufferDescriptor){
-                                       .label = STRVIEW("Scene Vertex Buffer"),
-                                       .usage = WGPUBufferUsage_Vertex,
-                                       .size  = vb_size,
-                                       .mappedAtCreation = true,
-                                     });
+  state.vertex_buffer = wgpuDeviceCreateBuffer(
+    device, &(WGPUBufferDescriptor){
+              .label            = STRVIEW("Scene - Vertex Buffer"),
+              .usage            = WGPUBufferUsage_Vertex,
+              .size             = vb_size,
+              .mappedAtCreation = true,
+            });
   void* vdata = wgpuBufferGetMappedRange(state.vertex_buffer, 0, vb_size);
   memcpy(vdata, xformed, vb_size);
   wgpuBufferUnmap(state.vertex_buffer);
