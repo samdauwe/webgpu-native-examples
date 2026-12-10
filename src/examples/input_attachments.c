@@ -394,7 +394,7 @@ static void init_uniform_buffers(struct wgpu_context_t* wgpu_context)
   /* Params UBO: brightness, contrast, range, attachment_index + padding */
   state.params_ubo = wgpuDeviceCreateBuffer(
     device, &(WGPUBufferDescriptor){
-              .label = STRVIEW("Params UBO"),
+              .label = STRVIEW("Params - Uniform buffer"),
               .usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst,
               .size  = sizeof(state.ubo_params),
             });
