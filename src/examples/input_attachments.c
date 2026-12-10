@@ -437,7 +437,7 @@ static void init_bind_group_layouts(struct wgpu_context_t* wgpu_context)
     };
     state.write_bgl = wgpuDeviceCreateBindGroupLayout(
       device, &(WGPUBindGroupLayoutDescriptor){
-                .label      = STRVIEW("Attachment Write BGL"),
+                .label      = STRVIEW("Attachment Write - Bind group layout"),
                 .entryCount = ARRAY_SIZE(entries),
                 .entries    = entries,
               });
