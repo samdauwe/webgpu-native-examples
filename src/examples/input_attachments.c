@@ -528,7 +528,7 @@ static void init_bind_groups(struct wgpu_context_t* wgpu_context)
     WGPU_RELEASE_RESOURCE(BindGroup, state.write_bind_group)
     state.write_bind_group = wgpuDeviceCreateBindGroup(
       device, &(WGPUBindGroupDescriptor){
-                .label      = STRVIEW("Attachment Write BG"),
+                .label      = STRVIEW("Attachment Write - Bind group"),
                 .layout     = state.write_bgl,
                 .entryCount = ARRAY_SIZE(entries),
                 .entries    = entries,
