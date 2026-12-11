@@ -494,7 +494,7 @@ static void init_pipeline_layouts(struct wgpu_context_t* wgpu_context)
 
   state.write_pipeline_layout = wgpuDeviceCreatePipelineLayout(
     device, &(WGPUPipelineLayoutDescriptor){
-              .label                = STRVIEW("Attachment Write PL"),
+              .label = STRVIEW("Attachment Write - Pipeline layout"),
               .bindGroupLayoutCount = 1,
               .bindGroupLayouts     = &state.write_bgl,
             });
