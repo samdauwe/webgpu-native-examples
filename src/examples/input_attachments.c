@@ -501,7 +501,7 @@ static void init_pipeline_layouts(struct wgpu_context_t* wgpu_context)
 
   state.read_pipeline_layout = wgpuDeviceCreatePipelineLayout(
     device, &(WGPUPipelineLayoutDescriptor){
-              .label                = STRVIEW("Attachment Read PL"),
+              .label = STRVIEW("Attachment Read - Pipeline layout"),
               .bindGroupLayoutCount = 1,
               .bindGroupLayouts     = &state.read_bgl,
             });
