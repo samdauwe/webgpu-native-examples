@@ -1,47 +1,52 @@
 cmake_minimum_required(VERSION 3.22)
-set(NAME webgpu-native-examples)
-project(${NAME} LANGUAGES C CXX)
+project(webgpu-native-examples LANGUAGES C CXX)
 
-# Build type
-if(NOT CMAKE_BUILD_TYPE)
-  set(CMAKE_BUILD_TYPE Debug)
+# Default to a debug build for single-configuration generators.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
+  set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS
+               Debug Release RelWithDebInfo MinSizeRel)
 endif()
 
-# Architecture string.
-set(ARCH "${CMAKE_SYSTEM_PROCESSOR}" CACHE STRING "Override CPU architecture")
-string(TOLOWER "${ARCH}" ARCH_LOWER)
-string(REGEX REPLACE "amd64" "x86_64" KERNEL_ARCH "${ARCH_LOWER}")
-
-if("${KERNEL_ARCH}" STREQUAL "x86_64")
-  set(ARCH "x64")
-else()
-  message(FATAL_ERROR "Unsupported ARCH: ${KERNEL_ARCH}")
+# Normalized CPU architecture, used for the dist/ layout.
+string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" NATIVE_ARCH)
+if(NATIVE_ARCH MATCHES "^(amd64|x86_64)$")
+  set(NATIVE_ARCH x86_64)
+elseif(NATIVE_ARCH MATCHES "^(arm64|aarch64)$")
+  set(NATIVE_ARCH arm64)
 endif()
-
-# Build output directory — executables land directly in the cmake binary dir.
-# Use CMake presets (CMakePresets.json) for the canonical layout:
-#   cmake --preset x64-debug    -> build/x86_64/debug/
-#   cmake --preset x64-release  -> build/x86_64/release/
-set(BUILD_DIR ${CMAKE_BINARY_DIR})
-
-# Deployment directory for distributable artifacts
-set(DIST_DIR "${CMAKE_SOURCE_DIR}/dist")
-
-# Lowercase build type for dist sub-path
-string(TOLOWER "${CMAKE_BUILD_TYPE}" BUILD_TYPE_LOWER)
 
 # ==============================================================================
 # Dependencies
 # ==============================================================================
 
-# cJSON: Ultralightweight JSON parser in ANSI C.
-set(CJSON_SOURCES
-    external/cJSON/cJSON.c
-)
-
-# Google Dawn
-set(DAWN_FETCH_DEPENDENCIES ON)
+# Google Dawn, the WebGPU implementation, built from source as one shared
+# library (webgpu_dawn). Only what the examples need is enabled: no samples,
+# tests, command line tools, protobuf based tooling or OpenGL(ES) backend (and
+# with it no GLSL writer/validator). The native backend of the platform
+# (Vulkan, D3D12 or Metal) keeps its default.
+set(DAWN_FETCH_DEPENDENCIES ON) # fetch_dawn_dependencies.py, no depot_tools
 set(DAWN_BUILD_MONOLITHIC_LIBRARY SHARED)
+set(DAWN_BUILD_SAMPLES OFF)
+set(DAWN_BUILD_TESTS OFF)
+set(DAWN_BUILD_PROTOBUF OFF)
+set(DAWN_ENABLE_DESKTOP_GL OFF)
+set(DAWN_ENABLE_OPENGLES OFF)
+set(TINT_BUILD_CMD_TOOLS OFF)
+set(TINT_BUILD_TESTS OFF)
+set(TINT_BUILD_GLSL_VALIDATOR OFF)
+# Always use the Vulkan headers Dawn fetched, never an older system copy.
+set(CMAKE_DISABLE_FIND_PACKAGE_VulkanHeaders ON)
+
+# On Linux Dawn builds GLFW with X11 and Wayland support. The Wayland part of
+# GLFW's native API needs wayland-client.h; without it use X11 only.
+if(UNIX AND NOT APPLE)
+  find_path(WAYLAND_CLIENT_INCLUDE_DIR wayland-client.h)
+  if(NOT WAYLAND_CLIENT_INCLUDE_DIR)
+    set(DAWN_USE_WAYLAND OFF)
+  endif()
+endif()
+
 add_subdirectory(external/dawn EXCLUDE_FROM_ALL)
 
 # cimgui: C wrapper for Dear ImGui
@@ -51,161 +56,145 @@ if(NOT MSVC AND TARGET cimgui)
   target_compile_options(cimgui PRIVATE -w)
 endif()
 
-# rply
-set(RPLY_SOURCES
-    external/rply/rply.c
-)
+# ==============================================================================
+# Project-wide settings (after the dependencies, which have their own)
+# ==============================================================================
 
-# Suppress warnings for external libraries
-if(NOT MSVC)
-  set_source_files_properties(
-    ${RPLY_SOURCES}
-    ${CJSON_SOURCES}
-    external/mikktspace/mikktspace.c
-    PROPERTIES
-    COMPILE_FLAGS "-w"
-  )
+set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+# Executables land directly in the binary directory. Use the CMake presets
+# (CMakePresets.json) for the canonical layout:
+#   cmake --preset x64-debug    -> build/x86_64/debug/
+#   cmake --preset x64-release  -> build/x86_64/release/
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+
+include(CheckIPOSupported)
+check_ipo_supported(RESULT HAS_IPO OUTPUT IPO_OUTPUT LANGUAGES C)
+if(HAS_IPO)
+  set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+  set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO ON)
+  set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL ON)
 endif()
 
 # ==============================================================================
-# Common headers and sources
+# Shared example code
+#
+# The code every example uses is compiled once into static libraries instead of
+# once per executable. Linking only pulls in the objects an example needs.
 # ==============================================================================
 
-set(COMMON_HEADERS
-    src/core/camera.h
-    src/core/gltf_model.h
-    src/core/image_loader.h
-    src/core/input.h
-    src/webgpu/pbr.h
-    src/webgpu/wgpu_common.h
-    src/examples/common_shaders.h
-    src/examples/meshes.h
+set(EXAMPLES_COMMON_SOURCES
+  src/core/camera.c
+  src/core/camera.h
+  src/core/gltf_model.c
+  src/core/gltf_model.h
+  src/core/image_loader.c
+  src/core/image_loader.h
+  src/core/input.h
+  src/webgpu/pbr.c
+  src/webgpu/pbr.h
+  src/webgpu/wgpu_common.c
+  src/webgpu/wgpu_common.h
+  src/examples/common_shaders.h
+  src/examples/meshes.c
+  src/examples/meshes.h
 )
-
-set(COMMON_SOURCES
-    src/core/camera.c
-    src/core/gltf_model.c
-    src/core/image_loader.c
-    src/webgpu/pbr.c
-    src/webgpu/wgpu_common.c
-    src/examples/meshes.c
-    external/mikktspace/mikktspace.c
+set(EXAMPLES_THIRD_PARTY_SOURCES
+  external/cJSON/cJSON.c
+  external/mikktspace/mikktspace.c
+  external/rply/rply.c
 )
+add_library(examples_common STATIC
+  ${EXAMPLES_COMMON_SOURCES}
+  ${EXAMPLES_THIRD_PARTY_SOURCES}
+)
+source_group(TREE "${CMAKE_SOURCE_DIR}/src" PREFIX "src" FILES
+  ${EXAMPLES_COMMON_SOURCES})
+
+target_include_directories(examples_common PUBLIC src)
+target_include_directories(examples_common SYSTEM PUBLIC
+  external/cglm/include
+  external/cgltf
+  external/cJSON
+  external/mikktspace
+  external/par
+  external/rply
+  external/sokol
+  external/stb
+)
+target_compile_options(examples_common PUBLIC
+  "$<$<AND:$<COMPILE_LANGUAGE:C>,$<C_COMPILER_ID:MSVC>>:/W4;/fp:fast>"
+  "$<$<AND:$<COMPILE_LANGUAGE:C>,$<NOT:$<C_COMPILER_ID:MSVC>>>:-Wall;-Wextra;-pedantic;-ffast-math>"
+)
+target_compile_definitions(examples_common PUBLIC
+  "$<$<C_COMPILER_ID:MSVC>:_CRT_SECURE_NO_WARNINGS>"
+)
+if(UNIX AND NOT APPLE)
+  target_compile_definitions(examples_common PUBLIC _POSIX_C_SOURCE=200809L)
+  if(DAWN_USE_X11)
+    target_compile_definitions(examples_common PUBLIC _GLFW_X11)
+  endif()
+  if(DAWN_USE_WAYLAND)
+    target_compile_definitions(examples_common PUBLIC _GLFW_WAYLAND)
+  endif()
+elseif(WIN32)
+  target_compile_definitions(examples_common PUBLIC _GLFW_WIN32)
+elseif(APPLE)
+  target_compile_definitions(examples_common PUBLIC _GLFW_COCOA)
+endif()
+target_link_libraries(examples_common PUBLIC webgpu_dawn glfw)
+
+# Third-party sources: no warnings.
+if(NOT MSVC)
+  set_source_files_properties(${EXAMPLES_THIRD_PARTY_SOURCES}
+                              PROPERTIES COMPILE_OPTIONS "-w")
+endif()
+
+# Dear ImGui based overlay (examples with USE_CIMGUI)
+add_library(examples_imgui STATIC
+  src/webgpu/imgui_overlay.c
+  src/webgpu/imgui_overlay.h
+)
+target_include_directories(examples_imgui SYSTEM PUBLIC
+  external/cimgui
+  external/cimgui/imgui
+)
+target_compile_definitions(examples_imgui PUBLIC CIMGUI_DEFINE_ENUMS_AND_STRUCTS)
+target_link_libraries(examples_imgui PUBLIC examples_common cimgui)
+
+# Text overlay (examples with USE_TEXT_OVERLAY)
+add_library(examples_text_overlay STATIC
+  src/webgpu/text_overlay.c
+  src/webgpu/text_overlay.h
+)
+target_link_libraries(examples_text_overlay PUBLIC examples_common)
 
 # ==============================================================================
-# Function to add example executables
+# Examples
 # ==============================================================================
+
 function(add_example_executable EXAMPLE_NAME)
-    # Parse optional arguments
-    cmake_parse_arguments(ARG "USE_CIMGUI;USE_TEXT_OVERLAY" "" "" ${ARGN})
-    set(EXAMPLE_SOURCE "src/examples/${EXAMPLE_NAME}.c")
+  cmake_parse_arguments(PARSE_ARGV 1 ARG "USE_CIMGUI;USE_TEXT_OVERLAY" "" "")
+  set(EXAMPLE_SOURCE "src/examples/${EXAMPLE_NAME}.c")
 
-    # Prepare source list
-    set(EXAMPLE_SOURCES
-        ${COMMON_HEADERS}
-        ${COMMON_SOURCES}
-        ${EXAMPLE_SOURCE}
-        ${CJSON_SOURCES}
-        ${RPLY_SOURCES}
-    )
-
-    # Add imgui_overlay sources if using cimgui
-    if(ARG_USE_CIMGUI)
-        list(APPEND EXAMPLE_SOURCES
-            src/webgpu/imgui_overlay.h
-            src/webgpu/imgui_overlay.c
-        )
-    endif()
-
-    # Add text_overlay sources if using text overlay
-    if(ARG_USE_TEXT_OVERLAY)
-        list(APPEND EXAMPLE_SOURCES
-            src/webgpu/text_overlay.h
-            src/webgpu/text_overlay.c
-        )
-    endif()
-
-    add_executable(${EXAMPLE_NAME} ${EXAMPLE_SOURCES})
-    set_target_properties(${EXAMPLE_NAME} PROPERTIES
-        RUNTIME_OUTPUT_DIRECTORY ${BUILD_DIR}
-        C_STANDARD 99
-        C_STANDARD_REQUIRED ON
-        C_EXTENSIONS OFF
-    )
-    if(CMAKE_BUILD_TYPE MATCHES "Release|RelWithDebInfo|MinSizeRel")
-        set_target_properties(${EXAMPLE_NAME} PROPERTIES
-            INTERPROCEDURAL_OPTIMIZATION ON
-        )
-    endif()
-    # ==============================================================================
-    # Target compilation options
-    # ==============================================================================
-    if(MSVC)
-        target_compile_options(${EXAMPLE_NAME} PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS)
-        target_compile_options(${EXAMPLE_NAME} PRIVATE /fp:fast)
-    else()
-        target_compile_options(${EXAMPLE_NAME} PRIVATE -Wall -Wextra -pedantic)
-        target_compile_options(${EXAMPLE_NAME} PRIVATE -ffast-math)
-    endif()
-    if(UNIX AND NOT APPLE)
-        target_compile_options(${EXAMPLE_NAME} PRIVATE -D_POSIX_C_SOURCE=200809L)
-        target_compile_definitions(${EXAMPLE_NAME} PRIVATE _GLFW_X11)
-    endif()
-    if(WIN32)
-        target_compile_definitions(${EXAMPLE_NAME} PRIVATE _GLFW_WIN32)
-    elseif(APPLE)
-        target_compile_definitions(${EXAMPLE_NAME} PRIVATE _GLFW_COCOA)
-    endif()
-    # ==============================================================================
-    # Include directories
-    # ==============================================================================
-    target_include_directories(${EXAMPLE_NAME}
-        PRIVATE ${PROJECT_SOURCE_DIR}/src
-    )
-    # Add cimgui includes if requested (SYSTEM suppresses warnings from 3rd-party headers)
-    if(ARG_USE_CIMGUI)
-        target_include_directories(${EXAMPLE_NAME} SYSTEM
-            PRIVATE ${PROJECT_SOURCE_DIR}/external/cimgui
-            PRIVATE ${PROJECT_SOURCE_DIR}/external/cimgui/imgui
-        )
-        target_compile_definitions(${EXAMPLE_NAME} PRIVATE CIMGUI_DEFINE_ENUMS_AND_STRUCTS)
-    endif()
-    target_include_directories(${EXAMPLE_NAME} SYSTEM
-        PRIVATE external/cglm/include
-        PRIVATE external/cgltf
-        PRIVATE external/cJSON
-        PRIVATE external/mikktspace
-        PRIVATE external/par
-        PRIVATE external/rply
-        PRIVATE external/sokol
-        PRIVATE external/stb
-    )
-    # ==============================================================================
-    # Link libraries
-    # ==============================================================================
-    if(WIN32)
-        # nothing to do for now
-    else()
-        set_target_properties(${EXAMPLE_NAME} PROPERTIES LINK_FLAGS "-Wl,-rpath,./")
-    endif()
-
-    target_link_libraries(${EXAMPLE_NAME} PRIVATE
-      webgpu_dawn
-      webgpu_glfw
-      glfw
-    )
-    # Link cimgui if requested
-    if(ARG_USE_CIMGUI)
-        target_link_libraries(${EXAMPLE_NAME} PRIVATE cimgui)
-    endif()
-    # ==============================================================================
-    # IDE support
-    # ==============================================================================
-    # Place the example source under <example>/src/<example>.c in the project tree
-    source_group("src" FILES ${EXAMPLE_SOURCE})
+  add_executable(${EXAMPLE_NAME} ${EXAMPLE_SOURCE})
+  target_link_libraries(${EXAMPLE_NAME} PRIVATE examples_common)
+  if(ARG_USE_CIMGUI)
+    target_link_libraries(${EXAMPLE_NAME} PRIVATE examples_imgui)
+  endif()
+  if(ARG_USE_TEXT_OVERLAY)
+    target_link_libraries(${EXAMPLE_NAME} PRIVATE examples_text_overlay)
+  endif()
+  if(UNIX)
+    # Find the shared Dawn library next to the executable when deployed.
+    target_link_options(${EXAMPLE_NAME} PRIVATE "LINKER:-rpath,./")
+  endif()
+  # Place the example source under <example>/src/<example>.c in the project tree
+  source_group("src" FILES ${EXAMPLE_SOURCE})
 endfunction()
 
-# Examples
 add_example_executable(a_buffer USE_CIMGUI)
 add_example_executable(animometer USE_CIMGUI)
 add_example_executable(aquarium USE_CIMGUI)
@@ -319,32 +308,30 @@ add_example_executable(wireframe_vertex_pulling USE_CIMGUI)
 add_example_executable(wireframe USE_CIMGUI)
 
 # ==============================================================================
-# IDE support
-# ==============================================================================
-
-source_group(TREE "${CMAKE_SOURCE_DIR}/src" FILES ${HEADERS} ${SOURCES})
-
-# ==============================================================================
 # Deployment
+#
+#   <build>/assets           -> symlink to assets/, so examples find their data
+#   dist/assets              -> symlink to assets/
+#   dist/native/<arch>/<cfg> -> symlink to the build directory
+#   dist/wasm/               <- processed .wasm + HTML files (wasm/CMakeLists.txt)
 # ==============================================================================
 
-# Symlink assets/ into the build directory so examples find textures/models
-# without duplicating hundreds of MB of data on every configure.
-if(NOT EXISTS "${BUILD_DIR}/assets")
-    file(CREATE_LINK "${CMAKE_SOURCE_DIR}/assets" "${BUILD_DIR}/assets" SYMBOLIC)
-endif()
+# Symlinks avoid duplicating hundreds of MB of data on every configure. A
+# failure (e.g. missing privilege on Windows) is not fatal.
+function(link_directory TARGET LINK)
+  if(NOT EXISTS "${LINK}")
+    get_filename_component(LINK_DIR "${LINK}" DIRECTORY)
+    file(MAKE_DIRECTORY "${LINK_DIR}")
+    file(CREATE_LINK "${TARGET}" "${LINK}" SYMBOLIC RESULT LINK_RESULT)
+    if(NOT LINK_RESULT EQUAL 0)
+      message(WARNING "Could not create the link ${LINK}: ${LINK_RESULT}")
+    endif()
+  endif()
+endfunction()
 
-# ---------------------------------------------------------------------------
-# dist/ layout
-#   dist/assets/             -> symlink to project assets/
-#   dist/native/x86_64/debug -> symlink to build dir (native executables)
-#   dist/wasm/               <- processed .wasm + HTML files (wasm CMakeLists)
-# ---------------------------------------------------------------------------
-file(MAKE_DIRECTORY "${DIST_DIR}/native/${KERNEL_ARCH}")
-if(NOT EXISTS "${DIST_DIR}/assets")
-    file(CREATE_LINK "${CMAKE_SOURCE_DIR}/assets" "${DIST_DIR}/assets" SYMBOLIC)
-endif()
-if(NOT EXISTS "${DIST_DIR}/native/${KERNEL_ARCH}/${BUILD_TYPE_LOWER}")
-    file(CREATE_LINK "${CMAKE_BINARY_DIR}"
-         "${DIST_DIR}/native/${KERNEL_ARCH}/${BUILD_TYPE_LOWER}" SYMBOLIC)
-endif()
+set(DIST_DIR "${CMAKE_SOURCE_DIR}/dist")
+string(TOLOWER "${CMAKE_BUILD_TYPE}" BUILD_TYPE_LOWER)
+link_directory("${CMAKE_SOURCE_DIR}/assets" "${CMAKE_BINARY_DIR}/assets")
+link_directory("${CMAKE_SOURCE_DIR}/assets" "${DIST_DIR}/assets")
+link_directory("${CMAKE_BINARY_DIR}"
+               "${DIST_DIR}/native/${NATIVE_ARCH}/${BUILD_TYPE_LOWER}")

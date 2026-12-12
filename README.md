@@ -158,19 +158,26 @@ The examples use [Dawn](https://dawn.googlesource.com/dawn), Google's open-sourc
 
 **Fedora:**
 ```bash
-sudo dnf install cmake ninja-build clang lld \
+sudo dnf install cmake ninja-build clang lld git python3 \
   libXi-devel libXcursor-devel libXinerama-devel libXrandr-devel \
-  libxcb-devel libX11-devel libxkbcommon-devel mesa-libGL-devel \
+  libxcb-devel libX11-devel libxkbcommon-devel \
+  wayland-devel wayland-protocols-devel \
   vulkan-headers vulkan-loader-devel mesa-vulkan-drivers
 ```
 
 **Ubuntu/Debian:**
 ```bash
-sudo apt install cmake ninja-build clang lld \
+sudo apt install cmake ninja-build clang lld git python3 \
   libxi-dev libxcursor-dev libxinerama-dev libxrandr-dev \
-  libxcb1-dev libx11-dev libxkbcommon-dev libgl-dev \
+  libxcb1-dev libx11-dev libxkbcommon-dev \
+  libwayland-dev wayland-protocols \
   libvulkan-dev mesa-vulkan-drivers
 ```
+
+Dawn is built from source (Chrome 159, see `external/dawn`). The first configure
+downloads Dawn's own dependencies with its `fetch_dawn_dependencies.py`, so `git`,
+`python3` and a network connection are needed. Without `wayland-client.h` the
+windows are created through X11 only; with it they follow the session (Wayland or X11).
 
 ### Build
 

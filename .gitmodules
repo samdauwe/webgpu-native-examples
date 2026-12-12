@@ -16,5 +16,5 @@
 [submodule "external/dawn"]
 	path = external/dawn
 	url = https://dawn.googlesource.com/dawn
-	branch = chromium/7339 # Chrome 140
+	branch = chromium/8154 # Chrome 159
 	shallow = true
