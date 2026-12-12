@@ -698,6 +698,10 @@ add_wajic_example(occlusion_query src/examples/occlusion_query.c
         external/sokol
 )
 
+add_wajic_example(ocean_scene src/examples/ocean_scene.c
+    USE_CIMGUI
+)
+
 add_wajic_example(offscreen src/examples/offscreen.c
     USE_CIMGUI
     EXTRA_SOURCES
@@ -1334,6 +1338,7 @@ set(WASM_EXAMPLE_TITLES
     "normal_map|Normal Mapping"
     "obj_pbr_ibl|OBJ PBR with IBL"
     "occlusion_query|Occlusion Query"
+    "ocean_scene|Ocean Scene"
     "offscreen|Offscreen Rendering"
     "oit|Order Independent Transparency"
     "out_of_bounds_viewport|Out-of-bounds Viewport"
