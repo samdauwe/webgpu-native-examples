@@ -322,7 +322,7 @@ static void create_force_texture(wgpu_context_t* wgpu_context)
 
   state.force_view = wgpuTextureCreateView(
     state.force_tex, &(WGPUTextureViewDescriptor){
-                       .label           = STRVIEW("Force - 3D texture view"),
+                       .label           = STRVIEW("Force 3D - Texture view"),
                        .format          = WGPUTextureFormat_RGBA32Float,
                        .dimension       = WGPUTextureViewDimension_3D,
                        .mipLevelCount   = 1,
