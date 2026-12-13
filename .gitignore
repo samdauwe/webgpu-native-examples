@@ -9,6 +9,7 @@ CMakeLists.txt.user
 CMakeLists.txt.user.*
 
 # IDE project files
+*.qtcreator
 *.sublime-project
 *.sublime-workspace
 
