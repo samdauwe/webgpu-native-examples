@@ -294,7 +294,7 @@ static void create_force_texture(wgpu_context_t* wgpu_context)
   state.force_tex = wgpuDeviceCreateTexture(
     wgpu_context->device,
     &(WGPUTextureDescriptor){
-      .label         = STRVIEW("Force - 3D texture"),
+      .label         = STRVIEW("Force 3D - Texture"),
       .dimension     = WGPUTextureDimension_3D,
       .format        = WGPUTextureFormat_RGBA32Float,
       .size          = {FORCE_SIZE, FORCE_SIZE, FORCE_SIZE},
@@ -350,7 +350,7 @@ static void create_particle_textures(wgpu_context_t* wgpu_context)
         .size          = {CHUNK_SIZE, TEX_HEIGHT, 1},
         .mipLevelCount = 1,
         .sampleCount   = 1,
-        .usage         = WGPUTextureUsage_RenderAttachment
+        .usage = WGPUTextureUsage_RenderAttachment
                  | WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst,
       });
 
@@ -400,11 +400,11 @@ static void create_depth_texture(wgpu_context_t* wgpu_context)
 
   state.depth_tex = wgpuDeviceCreateTexture(
     wgpu_context->device, &(WGPUTextureDescriptor){
-                            .label         = STRVIEW("Depth - Texture"),
-                            .dimension     = WGPUTextureDimension_2D,
-                            .format        = WGPUTextureFormat_Depth24Plus,
-                            .size          = {(uint32_t)wgpu_context->width,
-                                              (uint32_t)wgpu_context->height, 1},
+                            .label     = STRVIEW("Depth - Texture"),
+                            .dimension = WGPUTextureDimension_2D,
+                            .format    = WGPUTextureFormat_Depth24Plus,
+                            .size      = {(uint32_t)wgpu_context->width,
+                                          (uint32_t)wgpu_context->height, 1},
                             .mipLevelCount = 1,
                             .sampleCount   = 1,
                             .usage         = WGPUTextureUsage_RenderAttachment,
