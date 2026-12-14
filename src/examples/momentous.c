@@ -344,7 +344,7 @@ static void create_particle_textures(wgpu_context_t* wgpu_context)
     state.part_tex[i] = wgpuDeviceCreateTexture(
       wgpu_context->device,
       &(WGPUTextureDescriptor){
-        .label         = STRVIEW("Particle - RGBA32F texture"),
+        .label         = STRVIEW("Particle RGBA32F - Texture"),
         .dimension     = WGPUTextureDimension_2D,
         .format        = WGPUTextureFormat_RGBA32Float,
         .size          = {CHUNK_SIZE, TEX_HEIGHT, 1},
