@@ -356,7 +356,7 @@ static void create_particle_textures(wgpu_context_t* wgpu_context)
 
     state.part_view[i] = wgpuTextureCreateView(
       state.part_tex[i], &(WGPUTextureViewDescriptor){
-                           .label  = STRVIEW("Particle - RGBA32F texture view"),
+                           .label  = STRVIEW("Particle RGBA32F - texture view"),
                            .format = WGPUTextureFormat_RGBA32Float,
                            .dimension       = WGPUTextureViewDimension_2D,
                            .mipLevelCount   = 1,
