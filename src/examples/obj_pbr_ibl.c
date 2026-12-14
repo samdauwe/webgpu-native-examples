@@ -1189,7 +1189,7 @@ static void init_samplers(wgpu_context_t* wgpu_context)
   /* Main sampler for textures */
   state.sampler = wgpuDeviceCreateSampler(
     wgpu_context->device, &(WGPUSamplerDescriptor){
-                            .label         = STRVIEW("PBR - Main sampler"),
+                            .label         = STRVIEW("PBR Main - sampler"),
                             .addressModeU  = WGPUAddressMode_Repeat,
                             .addressModeV  = WGPUAddressMode_Repeat,
                             .addressModeW  = WGPUAddressMode_Repeat,
@@ -1623,14 +1623,14 @@ static void convert_equirectangular_to_cubemap(wgpu_context_t* wgpu_context)
   /* Create cubemap texture */
   state.cubemap_texture = wgpuDeviceCreateTexture(
     wgpu_context->device, &(WGPUTextureDescriptor){
-                            .label = STRVIEW("Cubemap texture"),
-                            .usage = WGPUTextureUsage_TextureBinding
-                                     | WGPUTextureUsage_RenderAttachment,
-                            .dimension     = WGPUTextureDimension_2D,
-                            .size          = {.width              = CUBEMAP_SIZE,
-                                              .height             = CUBEMAP_SIZE,
-                                              .depthOrArrayLayers = 6},
-                            .format        = WGPUTextureFormat_RGBA16Float,
+                            .label     = STRVIEW("Cubemap texture"),
+                            .usage     = WGPUTextureUsage_TextureBinding
+                                         | WGPUTextureUsage_RenderAttachment,
+                            .dimension = WGPUTextureDimension_2D,
+                            .size      = {.width              = CUBEMAP_SIZE,
+                                          .height             = CUBEMAP_SIZE,
+                                          .depthOrArrayLayers = 6},
+                            .format    = WGPUTextureFormat_RGBA16Float,
                             .mipLevelCount = 1,
                             .sampleCount   = 1,
                           });
@@ -1879,14 +1879,14 @@ static void generate_irradiance_map(wgpu_context_t* wgpu_context)
   /* Create irradiance map texture */
   state.irradiance_map = wgpuDeviceCreateTexture(
     wgpu_context->device, &(WGPUTextureDescriptor){
-                            .label = STRVIEW("Irradiance map texture"),
-                            .usage = WGPUTextureUsage_TextureBinding
-                                     | WGPUTextureUsage_RenderAttachment,
-                            .dimension     = WGPUTextureDimension_2D,
-                            .size          = {.width              = IRRADIANCE_MAP_SIZE,
-                                              .height             = IRRADIANCE_MAP_SIZE,
-                                              .depthOrArrayLayers = 6},
-                            .format        = WGPUTextureFormat_RGBA16Float,
+                            .label     = STRVIEW("Irradiance map texture"),
+                            .usage     = WGPUTextureUsage_TextureBinding
+                                         | WGPUTextureUsage_RenderAttachment,
+                            .dimension = WGPUTextureDimension_2D,
+                            .size      = {.width              = IRRADIANCE_MAP_SIZE,
+                                          .height             = IRRADIANCE_MAP_SIZE,
+                                          .depthOrArrayLayers = 6},
+                            .format    = WGPUTextureFormat_RGBA16Float,
                             .mipLevelCount = 1,
                             .sampleCount   = 1,
                           });
@@ -2121,14 +2121,14 @@ static void generate_prefilter_map(wgpu_context_t* wgpu_context)
   /* Create prefilter map texture with mipmaps */
   state.prefilter_map = wgpuDeviceCreateTexture(
     wgpu_context->device, &(WGPUTextureDescriptor){
-                            .label = STRVIEW("Prefilter map texture"),
-                            .usage = WGPUTextureUsage_TextureBinding
-                                     | WGPUTextureUsage_RenderAttachment,
-                            .dimension     = WGPUTextureDimension_2D,
-                            .size          = {.width              = PREFILTER_MAP_SIZE,
-                                              .height             = PREFILTER_MAP_SIZE,
-                                              .depthOrArrayLayers = 6},
-                            .format        = WGPUTextureFormat_RGBA16Float,
+                            .label     = STRVIEW("Prefilter map texture"),
+                            .usage     = WGPUTextureUsage_TextureBinding
+                                         | WGPUTextureUsage_RenderAttachment,
+                            .dimension = WGPUTextureDimension_2D,
+                            .size      = {.width              = PREFILTER_MAP_SIZE,
+                                          .height             = PREFILTER_MAP_SIZE,
+                                          .depthOrArrayLayers = 6},
+                            .format    = WGPUTextureFormat_RGBA16Float,
                             .mipLevelCount = ROUGHNESS_LEVELS,
                             .sampleCount   = 1,
                           });
@@ -2428,8 +2428,7 @@ static void generate_brdf_lut(wgpu_context_t* wgpu_context)
           return output;
         }
 
-      const PI : f32
-      = 3.1415926535897932384626433832795;
+      const PI : f32 = 3.1415926535897932384626433832795;
 
       fn radical_inverse_vdc(bits_in : u32)
         ->f32 {
