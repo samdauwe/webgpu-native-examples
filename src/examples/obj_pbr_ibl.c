@@ -1238,7 +1238,7 @@ static void init_uniform_buffers(wgpu_context_t* wgpu_context)
   state.lights_buffer = wgpuDeviceCreateBuffer(
     wgpu_context->device,
     &(WGPUBufferDescriptor){
-      .label = STRVIEW("PBR - Lights buffer"),
+      .label = STRVIEW("PBR Lights - Uniform buffer"),
       .usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst,
       .size  = sizeof(light_t) * LIGHT_COUNT,
     });
