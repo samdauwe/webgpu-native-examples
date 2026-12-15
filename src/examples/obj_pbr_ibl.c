@@ -1207,7 +1207,7 @@ static void init_samplers(wgpu_context_t* wgpu_context)
   /* BRDF sampler */
   state.sampler_brdf = wgpuDeviceCreateSampler(
     wgpu_context->device, &(WGPUSamplerDescriptor){
-                            .label         = STRVIEW("PBR - BRDF sampler"),
+                            .label         = STRVIEW("PBR BRDF - Sampler"),
                             .addressModeU  = WGPUAddressMode_ClampToEdge,
                             .addressModeV  = WGPUAddressMode_ClampToEdge,
                             .addressModeW  = WGPUAddressMode_ClampToEdge,
