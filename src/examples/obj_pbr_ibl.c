@@ -1251,7 +1251,7 @@ static void init_uniform_buffers(wgpu_context_t* wgpu_context)
   state.matrix_buffer = wgpuDeviceCreateBuffer(
     wgpu_context->device,
     &(WGPUBufferDescriptor){
-      .label = STRVIEW("PBR - Matrix buffer"),
+      .label = STRVIEW("PBR Matrix - Uniform buffer"),
       .usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst,
       .size  = sizeof(mat4) * COUNT_X * COUNT_Y,
     });
