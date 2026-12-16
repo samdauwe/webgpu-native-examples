@@ -1260,7 +1260,7 @@ static void init_uniform_buffers(wgpu_context_t* wgpu_context)
   state.view_projection_buffer = wgpuDeviceCreateBuffer(
     wgpu_context->device,
     &(WGPUBufferDescriptor){
-      .label = STRVIEW("PBR - View projection buffer"),
+      .label = STRVIEW("PBR view projection - Uniform buffer"),
       .usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst,
       .size  = sizeof(mat4),
     });
