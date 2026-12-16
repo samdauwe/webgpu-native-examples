@@ -1335,7 +1335,7 @@ static void init_render_textures(wgpu_context_t* wgpu_context)
   state.color_texture = wgpuDeviceCreateTexture(
     wgpu_context->device,
     &(WGPUTextureDescriptor){
-      .label = STRVIEW("PBR - Color texture"),
+      .label = STRVIEW("PBR color - Texture"),
       .size  = (WGPUExtent3D){
          .width              = wgpu_context->width,
          .height             = wgpu_context->height,
