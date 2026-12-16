@@ -1269,7 +1269,7 @@ static void init_uniform_buffers(wgpu_context_t* wgpu_context)
   state.cubemap_uniform_buffer = wgpuDeviceCreateBuffer(
     wgpu_context->device,
     &(WGPUBufferDescriptor){
-      .label = STRVIEW("PBR - Cubemap uniform buffer"),
+      .label = STRVIEW("PBR cubemap - uniform buffer"),
       .usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst,
       .size  = sizeof(mat4) * 2, /* view + projection */
     });
