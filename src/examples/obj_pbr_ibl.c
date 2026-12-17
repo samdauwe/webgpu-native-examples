@@ -1406,7 +1406,7 @@ static void init_pipelines(wgpu_context_t* wgpu_context)
   state.pipeline = wgpuDeviceCreateRenderPipeline(
     wgpu_context->device,
     &(WGPURenderPipelineDescriptor){
-      .label  = STRVIEW("PBR pipeline"),
+      .label  = STRVIEW("PBR - Render pipeline"),
       .layout = NULL,
       .vertex =
         {
