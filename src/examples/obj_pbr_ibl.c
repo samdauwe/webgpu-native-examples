@@ -1637,11 +1637,11 @@ static void convert_equirectangular_to_cubemap(wgpu_context_t* wgpu_context)
 
   state.cubemap_texture_view = wgpuTextureCreateView(
     state.cubemap_texture, &(WGPUTextureViewDescriptor){
-                             .label           = STRVIEW("Cubemap texture view"),
-                             .format          = WGPUTextureFormat_RGBA16Float,
-                             .dimension       = WGPUTextureViewDimension_Cube,
-                             .baseMipLevel    = 0,
-                             .mipLevelCount   = 1,
+                             .label         = STRVIEW("Cubemap - Texture view"),
+                             .format        = WGPUTextureFormat_RGBA16Float,
+                             .dimension     = WGPUTextureViewDimension_Cube,
+                             .baseMipLevel  = 0,
+                             .mipLevelCount = 1,
                              .baseArrayLayer  = 0,
                              .arrayLayerCount = 6,
                            });
