@@ -1623,7 +1623,7 @@ static void convert_equirectangular_to_cubemap(wgpu_context_t* wgpu_context)
   /* Create cubemap texture */
   state.cubemap_texture = wgpuDeviceCreateTexture(
     wgpu_context->device, &(WGPUTextureDescriptor){
-                            .label     = STRVIEW("Cubemap texture"),
+                            .label     = STRVIEW("Cubemap - Texture"),
                             .usage     = WGPUTextureUsage_TextureBinding
                                          | WGPUTextureUsage_RenderAttachment,
                             .dimension = WGPUTextureDimension_2D,
