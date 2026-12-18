@@ -1352,7 +1352,7 @@ static void init_render_textures(wgpu_context_t* wgpu_context)
   state.depth_texture = wgpuDeviceCreateTexture(
     wgpu_context->device,
     &(WGPUTextureDescriptor){
-      .label = STRVIEW("PBR Depth - texture"),
+      .label = STRVIEW("PBR Depth - Texture"),
       .size  = (WGPUExtent3D){
          .width              = wgpu_context->width,
          .height             = wgpu_context->height,
