@@ -1516,7 +1516,7 @@ static void create_bind_groups(wgpu_context_t* wgpu_context)
   state.uniform_bind_group = wgpuDeviceCreateBindGroup(
     wgpu_context->device,
     &(WGPUBindGroupDescriptor){
-      .label      = STRVIEW("PBR - Uniform bind group"),
+      .label      = STRVIEW("PBR uniform - Bind group"),
       .layout     = wgpuRenderPipelineGetBindGroupLayout(state.pipeline, 0),
       .entryCount = 2,
       .entries    = pbr_group0_entries,
