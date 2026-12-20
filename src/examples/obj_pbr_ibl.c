@@ -1650,7 +1650,7 @@ static void convert_equirectangular_to_cubemap(wgpu_context_t* wgpu_context)
   WGPUTexture hdr_texture = wgpuDeviceCreateTexture(
     wgpu_context->device,
     &(WGPUTextureDescriptor){
-      .label     = STRVIEW("HDR equirectangular texture"),
+      .label     = STRVIEW("HDR equirectangular - Texture"),
       .usage     = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst,
       .dimension = WGPUTextureDimension_2D,
       .size      = {.width              = state.hdr.width,
