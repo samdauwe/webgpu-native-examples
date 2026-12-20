@@ -1749,7 +1749,7 @@ static void convert_equirectangular_to_cubemap(wgpu_context_t* wgpu_context)
   WGPUBindGroup conversion_bind_group = wgpuDeviceCreateBindGroup(
     wgpu_context->device,
     &(WGPUBindGroupDescriptor){
-      .label      = STRVIEW("Equirectangular to cubemap bind group"),
+      .label      = STRVIEW("Equirectangular to cubemap - Bind group"),
       .layout     = conversion_bind_layout,
       .entryCount = 3,
       .entries    = (WGPUBindGroupEntry[]){
