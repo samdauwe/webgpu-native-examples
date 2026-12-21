@@ -1777,7 +1777,7 @@ static void convert_equirectangular_to_cubemap(wgpu_context_t* wgpu_context)
   WGPURenderPipeline conversion_pipeline = wgpuDeviceCreateRenderPipeline(
     wgpu_context->device,
     &(WGPURenderPipelineDescriptor){
-      .label  = STRVIEW("Equirectangular to cubemap pipeline"),
+      .label  = STRVIEW("Equirectangular to cubemap - Render pipeline"),
       .layout = conversion_layout,
       .vertex = {
         .module      = conversion_shader,
