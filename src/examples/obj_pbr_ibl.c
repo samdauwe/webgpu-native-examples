@@ -1763,7 +1763,7 @@ static void convert_equirectangular_to_cubemap(wgpu_context_t* wgpu_context)
   WGPUPipelineLayout conversion_layout = wgpuDeviceCreatePipelineLayout(
     wgpu_context->device,
     &(WGPUPipelineLayoutDescriptor){
-      .label = STRVIEW("Equirectangular to cubemap pipeline layout"),
+      .label = STRVIEW("Equirectangular to cubemap - Pipeline layout"),
       .bindGroupLayoutCount = 1,
       .bindGroupLayouts     = &conversion_bind_layout,
     });
