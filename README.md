@@ -794,6 +794,10 @@ Demonstrates GPU-accelerated fur/grass rendering using the "shell fur" technique
 
 This example shows how to map a GPU buffer and use the function wgpuBufferGetMappedRange. This example is based on the [vertex_buffer](https://github.com/juj/wasm_webgpu/blob/main/samples/vertex_buffer/vertex_buffer.c) test case.
 
+#### [Spaceship Generator](src/examples/spaceship_generator.c)
+
+Procedurally generated spaceships flying through a procedurally generated space skybox. The ship generator is a port of the Blender script [SpaceshipGenerator](https://github.com/a1studmuffin/SpaceshipGenerator): it reproduces Python's seeded random numbers and Blender's mesh editing, so a seed gives the same ship as the original script (down to fine surface noise). The sky is a port of [space-3d](https://github.com/wwwtyro/space-3d) (point stars, bright stars, nebulae and a sun), matching it pixel for pixel. Rendering uses GPU skybox generation, compute-based image-based lighting, shadow mapping, render bundles and HDR bloom. Drag to orbit, scroll to zoom, press space to hide the GUI. Seeds can be passed as `spaceship_generator [ship_seed] [space_seed]`, or as URL parameters in the WebAssembly build.
+
 #### [Procedural Mesh](src/examples/procedural_mesh.c)
 
 This example shows how to efficiently draw several procedurally generated meshes. The [par_shapes](https://prideout.net/shapes) library is used to generate parametric surfaces and other simple shapes.

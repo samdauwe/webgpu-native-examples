@@ -969,6 +969,21 @@ add_wajic_example(skinned_mesh src/examples/skinned_mesh.c
         external/sokol
 )
 
+add_wajic_example(spaceship_generator src/examples/spaceship_generator.c
+    USE_CIMGUI
+    EXTRA_SOURCES
+        src/core/image_loader.c
+    EXTRA_INCLUDES
+        external/stb
+        external/sokol
+)
+# spaceship_generator decodes 1024x1024 textures, generates meshes on the heap
+# and encodes the downloadable skybox as PNGs.  Reserve 16 MB.  The system
+# realloc() corrupts the heap, so it is wrapped (see spaceship_generator.c).
+set_property(TARGET spaceship_generator APPEND_STRING PROPERTY
+    LINK_FLAGS " -Xlinker --initial-memory=16777216 -Xlinker --wrap=realloc"
+)
+
 add_wajic_example(spherical_env_mapping src/examples/spherical_env_mapping.c
     USE_CIMGUI
     EXTRA_SOURCES
@@ -1366,6 +1381,7 @@ set(WASM_EXAMPLE_TITLES
     "shadow_mapping|Shadow Mapping"
     "shadertoy|Shadertoy (Seascape)"
     "skinned_mesh|Skinned Mesh"
+    "spaceship_generator|Spaceship Generator"
     "spherical_env_mapping|Spherical Environment Mapping"
     "square|Square"
     "ssao|Screen Space Ambient Occlusion (SSAO)"
