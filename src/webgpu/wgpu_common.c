@@ -560,6 +560,8 @@ static struct {
   int drop_count;
 } input_state = {0};
 
+static GLFWwindow* platform_window = NULL;
+
 /* Forward declarations */
 static void wgpu_platform_start(wgpu_context_t* wgpu_context);
 static void wgpu_swapchain_init(wgpu_context_t* wgpu_context);
@@ -738,6 +740,12 @@ static void glfw_key_cb(GLFWwindow* window, int key, int scancode, int action,
   UNUSED_VAR(window);
   UNUSED_VAR(scancode);
 
+  /* Auto-repeat changes no key state, and must not cancel a pending event such
+   * as a mouse move (only one event is delivered per frame). */
+  if (action == GLFW_REPEAT) {
+    return;
+  }
+
   /* Determine event type */
   input_state.event_type = INPUT_EVENT_TYPE_INVALID;
   if (action == GLFW_PRESS) {
@@ -756,8 +764,7 @@ static void glfw_key_cb(GLFWwindow* window, int key, int scancode, int action,
   /* Maintain persistent key state (not lost when other events overwrite
    * event_type, e.g. continuous MOUSE_MOVE on some platforms). */
   if (input_state.key_code < KEY_NUM) {
-    input_state.keys_down[input_state.key_code]
-      = (action == GLFW_PRESS || action == GLFW_REPEAT) ? 1 : 0;
+    input_state.keys_down[input_state.key_code] = (action == GLFW_PRESS) ? 1 : 0;
   }
 }
 
@@ -865,6 +872,19 @@ static void glfw_drop_cb(GLFWwindow* window, int count, const char** paths)
     strncpy(input_state.drop_paths[i], paths[i], MAX_DROP_PATH_LEN - 1);
     input_state.drop_paths[i][MAX_DROP_PATH_LEN - 1] = '\0';
   }
+}
+
+void wgpu_set_cursor_captured(bool captured)
+{
+  if (!platform_window) {
+    return;
+  }
+  glfwSetInputMode(platform_window, GLFW_CURSOR,
+                   captured ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+  /* The position reported from here on differs from the last event's: take it
+   * over now, so that the first motion does not register as a jump */
+  glfwGetCursorPos(platform_window, &input_state.cursor_pos[0],
+                   &input_state.cursor_pos[1]);
 }
 
 static void uncaptured_error_cb(const WGPUDevice* dev, WGPUErrorType type,
@@ -1166,6 +1186,7 @@ static void wgpu_platform_start(wgpu_context_t* wgpu_context)
   glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
   GLFWwindow* window = glfwCreateWindow(
     wgpu_context->width, wgpu_context->height, wgpu_context->desc.title, 0, 0);
+  platform_window = window;
   /* On HiDPI displays the framebuffer (physical pixels) may be larger than the
    * logical window size.  Always use the framebuffer dimensions so that the
    * WebGPU surface, depth textures, and viewports are consistent. */

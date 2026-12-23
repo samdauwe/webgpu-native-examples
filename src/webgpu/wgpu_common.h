@@ -121,6 +121,13 @@ unsigned int wgpu_random_seed(void);
  */
 WGPUSurface glfw_create_surface_for_window(WGPUInstance instance,
                                            GLFWwindow* window);
+
+/**
+ * @brief Hides the cursor and locks it to the window, as first person controls
+ * need, or releases it again. While captured, input events report an unbounded
+ * virtual cursor position.
+ */
+void wgpu_set_cursor_captured(bool captured);
 #endif /* !__WAJIC__ */
 
 /* -------------------------------------------------------------------------- *
