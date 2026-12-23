@@ -188,6 +188,21 @@ add_wajic_example(textured_cube src/examples/textured_cube.c
         external/rply
 )
 
+add_wajic_example(after_the_flood src/examples/after_the_flood.c
+    USE_CIMGUI
+    EXTRA_SOURCES
+        src/core/image_loader.c
+    EXTRA_INCLUDES
+        external/stb
+        external/sokol
+)
+# after_the_flood builds ~420k vertices and 65k leaf instances on the CPU before
+# uploading them.  Reserve 128 MB.  The system realloc() corrupts the heap (stb
+# uses it to decode PNGs), so it is wrapped (see after_the_flood.c).
+set_property(TARGET after_the_flood APPEND_STRING PROPERTY
+    LINK_FLAGS " -Xlinker --initial-memory=134217728 -Xlinker --wrap=realloc"
+)
+
 add_wajic_example(animometer src/examples/animometer.c
     USE_CIMGUI
     EXTRA_INCLUDES
@@ -1300,6 +1315,7 @@ set_property(TARGET compute_shader APPEND_STRING PROPERTY
 # Format: "slug|Display Title"  (sorted alphabetically by slug)
 set(WASM_EXAMPLE_TITLES
     "a_buffer|A-Buffer (OIT)"
+    "after_the_flood|After the Flood"
     "animometer|Animometer"
     "aquarium|Aquarium"
     "blending|Blending"

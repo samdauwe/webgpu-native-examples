@@ -196,6 +196,7 @@ function(add_example_executable EXAMPLE_NAME)
 endfunction()
 
 add_example_executable(a_buffer USE_CIMGUI)
+add_example_executable(after_the_flood USE_CIMGUI)
 add_example_executable(animometer USE_CIMGUI)
 add_example_executable(aquarium USE_CIMGUI)
 add_example_executable(blending USE_CIMGUI)
