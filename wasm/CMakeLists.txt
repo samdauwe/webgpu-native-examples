@@ -756,19 +756,6 @@ add_wajic_example(painted_ocean_scene src/examples/painted_ocean_scene.c
     USE_CIMGUI
 )
 
-add_wajic_example(parallax_mapping src/examples/parallax_mapping.c
-    USE_CIMGUI
-    EXTRA_SOURCES
-        src/core/gltf_model.c
-        src/core/image_loader.c
-        external/mikktspace/mikktspace.c
-    EXTRA_INCLUDES
-        external/cgltf
-        external/stb
-        external/mikktspace
-        external/sokol
-)
-
 add_wajic_example(particle_system src/examples/particle_system.c
     USE_CIMGUI
     EXTRA_SOURCES
@@ -1374,7 +1361,6 @@ set(WASM_EXAMPLE_TITLES
     "oit|Order Independent Transparency"
     "out_of_bounds_viewport|Out-of-bounds Viewport"
     "painted_ocean_scene|Painted Ocean Scene"
-    "parallax_mapping|Parallax Mapping"
     "particle_system|CPU Particle System"
     "pipeline_constants|Pipeline Constants"
     "pipelines|Pipeline State Objects"
