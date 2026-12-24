@@ -721,9 +721,9 @@ static void create_target(wgpu_context_t* wgpu_context,
 {
   target->texture = wgpuDeviceCreateTexture(
     wgpu_context->device, &(WGPUTextureDescriptor){
-                            .label = label,
-                            .usage = WGPUTextureUsage_RenderAttachment
-                                     | WGPUTextureUsage_TextureBinding,
+                            .label         = label,
+                            .usage         = WGPUTextureUsage_RenderAttachment
+                                             | WGPUTextureUsage_TextureBinding,
                             .dimension     = WGPUTextureDimension_2D,
                             .size          = {width, height, 1},
                             .format        = format,
@@ -1311,7 +1311,7 @@ static void init_follow_buffer(wgpu_context_t* wgpu_context)
   state.follow.buffer = wgpuDeviceCreateBuffer(
     wgpu_context->device,
     &(WGPUBufferDescriptor){
-      .label = STRVIEW("Follow bird - Buffer"),
+      .label = STRVIEW("Follow bird - Read/Copy Buffer"),
       .usage = WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst,
       .size  = BIRD_COUNT * BOID_BYTES,
     });
@@ -1597,11 +1597,11 @@ static void init_render_targets(wgpu_context_t* wgpu_context)
   /* At 100% the sea buffer is not used: the final pass works the sea out
    * directly. */
   const bool sea_direct = state.sea_res >= 1.0f;
-  state.sea_width       = sea_direct ? state.scene_width :
-                                       scaled_size(state.scene_width, state.sea_res);
-  state.sea_height      = sea_direct ?
-                            state.scene_height :
-                            scaled_size(state.scene_height, state.sea_res);
+  state.sea_width  = sea_direct ? state.scene_width :
+                                  scaled_size(state.scene_width, state.sea_res);
+  state.sea_height = sea_direct ?
+                       state.scene_height :
+                       scaled_size(state.scene_height, state.sea_res);
   state.shadow_size
     = MAX(64u, (uint32_t)round_half_up(512.0f * state.cloud_res));
   state.target_cloud_res = state.cloud_res;
