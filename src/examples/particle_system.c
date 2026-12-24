@@ -485,7 +485,7 @@ static void create_env_model_buffers(wgpu_context_t* wgpu_context)
   /* Upload transformed vertex data */
   state.env_vb = wgpuDeviceCreateBuffer(
     device, &(WGPUBufferDescriptor){
-              .label = STRVIEW("Environment vertex buffer"),
+              .label = STRVIEW("Environment - vertex buffer"),
               .usage = WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst,
               .size  = vb_size,
               .mappedAtCreation = true,
@@ -499,10 +499,10 @@ static void create_env_model_buffers(wgpu_context_t* wgpu_context)
     const size_t ib_size = state.env_model.index_count * sizeof(uint32_t);
     state.env_ib         = wgpuDeviceCreateBuffer(
       device, &(WGPUBufferDescriptor){
-                        .label = STRVIEW("Environment index buffer"),
-                        .usage = WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst,
-                        .size  = ib_size,
-                        .mappedAtCreation = true,
+                .label = STRVIEW("Environment index buffer"),
+                .usage = WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst,
+                .size  = ib_size,
+                .mappedAtCreation = true,
               });
     memcpy(wgpuBufferGetMappedRange(state.env_ib, 0, ib_size),
            state.env_model.indices, ib_size);
