@@ -606,7 +606,7 @@ static void init_samplers(wgpu_context_t* wgpu_context)
    * Matches Vulkan's custom particle sampler */
   state.particle_sampler = wgpuDeviceCreateSampler(
     device, &(WGPUSamplerDescriptor){
-              .label         = STRVIEW("Particle sampler"),
+              .label         = STRVIEW("Particle - Sampler"),
               .addressModeU  = WGPUAddressMode_ClampToEdge,
               .addressModeV  = WGPUAddressMode_ClampToEdge,
               .addressModeW  = WGPUAddressMode_ClampToEdge,
