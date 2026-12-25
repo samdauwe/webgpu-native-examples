@@ -580,7 +580,7 @@ static void init_depth_texture(wgpu_context_t* wgpu_context)
 
   state.depth.view = wgpuTextureCreateView(
     state.depth.handle, &(WGPUTextureViewDescriptor){
-                          .label           = STRVIEW("Depth texture view"),
+                          .label           = STRVIEW("Depth - Texture view"),
                           .dimension       = WGPUTextureViewDimension_2D,
                           .format          = DEPTH_FORMAT,
                           .baseMipLevel    = 0,
