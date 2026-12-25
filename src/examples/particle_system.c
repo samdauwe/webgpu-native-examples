@@ -566,7 +566,7 @@ static void init_depth_texture(wgpu_context_t* wgpu_context)
 
   state.depth.handle = wgpuDeviceCreateTexture(
     wgpu_context->device, &(WGPUTextureDescriptor){
-                            .label         = STRVIEW("Depth texture"),
+                            .label         = STRVIEW("Depth - Texture"),
                             .size          = {.width              = wgpu_context->width,
                                               .height             = wgpu_context->height,
                                               .depthOrArrayLayers = 1},
