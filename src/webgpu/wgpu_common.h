@@ -52,6 +52,10 @@ typedef struct {
   wgpu_input_event_func input_event_cb;
   const WGPUFeatureName* required_features;
   uint32_t required_feature_count;
+  /* Requested only when the adapter supports them (native only; WebAssembly
+   * requests its optional features in wajic_webgpu.h) */
+  const WGPUFeatureName* optional_features;
+  uint32_t optional_feature_count;
 } wgpu_desc_t;
 
 /* Forward declarations */

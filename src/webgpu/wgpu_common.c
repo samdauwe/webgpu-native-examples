@@ -979,8 +979,9 @@ static void request_device(wgpu_context_t* wgpu_context)
   uint32_t default_feature_count     = 1;
 
   /* Combine default features with user-requested features */
-  uint32_t total_feature_count
-    = default_feature_count + wgpu_context->desc.required_feature_count;
+  uint32_t total_feature_count = default_feature_count
+                                 + wgpu_context->desc.required_feature_count
+                                 + wgpu_context->desc.optional_feature_count;
   WGPUFeatureName* all_features
     = (WGPUFeatureName*)malloc(total_feature_count * sizeof(WGPUFeatureName));
 
@@ -1002,6 +1003,12 @@ static void request_device(wgpu_context_t* wgpu_context)
       }
     }
     if (!is_duplicate) {
+      all_features[actual_count++] = feature;
+    }
+  }
+  for (uint32_t i = 0; i < wgpu_context->desc.optional_feature_count; ++i) {
+    WGPUFeatureName feature = wgpu_context->desc.optional_features[i];
+    if (wgpuAdapterHasFeature(wgpu_context->adapter, feature)) {
       all_features[actual_count++] = feature;
     }
   }
