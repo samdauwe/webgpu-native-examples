@@ -1680,11 +1680,11 @@ static const char* wireframe_buffer_view_shader_wgsl = CODE(
   @group(0) @binding(2) var<uniform> line: LineUniforms;
 
   @vertex fn vsIndexedU32BufferView(@builtin(vertex_index) vNdx: u32) -> VSOut {
-    let meta = *bufferView<vec4u>(&inputs, line.modelIndex * 16);
-    let vertexOffset = meta[0];
-    let vertexSize   = meta[1];
-    let indexOffset  = meta[2];
-    let indexSize    = meta[3];
+    let modelInfo = *bufferView<vec4u>(&inputs, line.modelIndex * 16);
+    let vertexOffset = modelInfo[0];
+    let vertexSize   = modelInfo[1];
+    let indexOffset  = modelInfo[2];
+    let indexSize    = modelInfo[3];
     let positions = bufferArrayView<array<f32>>(&inputs, vertexOffset, vertexSize);
     let indices   = bufferArrayView<array<u32>>(&inputs, indexOffset,  indexSize);
 
@@ -1711,11 +1711,11 @@ static const char* wireframe_buffer_view_shader_wgsl = CODE(
   @vertex fn vsIndexedU32BarycentricBufferView(
     @builtin(vertex_index) vNdx: u32
   ) -> BarycentricCoordinateBasedVSOutput {
-    let meta = *bufferView<vec4u>(&inputs, line.modelIndex * 16);
-    let vertexOffset = meta[0];
-    let vertexSize   = meta[1];
-    let indexOffset  = meta[2];
-    let indexSize    = meta[3];
+    let modelInfo = *bufferView<vec4u>(&inputs, line.modelIndex * 16);
+    let vertexOffset = modelInfo[0];
+    let vertexSize   = modelInfo[1];
+    let indexOffset  = modelInfo[2];
+    let indexSize    = modelInfo[3];
     let positions = bufferArrayView<array<f32>>(&inputs, vertexOffset, vertexSize);
     let indices   = bufferArrayView<array<u32>>(&inputs, indexOffset,  indexSize);
 
