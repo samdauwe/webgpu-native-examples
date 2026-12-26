@@ -544,12 +544,38 @@ static void generate_terrain_mesh(wgpu_context_t* wgpu_context,
 
 /* -------------------------------------------------------------------------- *
  * Heightmap GPU texture
+ *
+ * Stored as r16float: browsers cannot linearly filter r16unorm textures.
  * -------------------------------------------------------------------------- */
+
+/* IEEE half float of value / 65535, rounded to nearest */
+static uint16_t unorm16_to_half(uint16_t value)
+{
+  const union {
+    float f;
+    uint32_t u;
+  } x = {.f = (float)value / 65535.0f};
+  if (x.f < 1.0f / 16384.0f) {
+    return (uint16_t)(x.f * 16777216.0f + 0.5f); /* subnormal half */
+  }
+  /* rebias the exponent from 127 to 15 and drop 13 mantissa bits */
+  return (uint16_t)((x.u - 0x38000000u + 0x1000u) >> 13);
+}
 
 static void create_heightmap_texture(wgpu_context_t* wgpu_context,
                                      const uint16_t* pixels, int w, int h)
 {
-  WGPUDevice device = wgpu_context->device;
+  WGPUDevice device  = wgpu_context->device;
+  const size_t count = (size_t)w * (size_t)h;
+
+  uint16_t* half_pixels = (uint16_t*)malloc(count * sizeof(*half_pixels));
+  if (!half_pixels) {
+    printf("ERROR: Out of memory converting the terrain heightmap!\n");
+    return;
+  }
+  for (size_t i = 0; i < count; ++i) {
+    half_pixels[i] = unorm16_to_half(pixels[i]);
+  }
 
   state.tex.heightmap
     = wgpuDeviceCreateTexture(device, &(WGPUTextureDescriptor){
@@ -558,23 +584,24 @@ static void create_heightmap_texture(wgpu_context_t* wgpu_context,
                                                  | WGPUTextureUsage_CopyDst,
                                         .dimension = WGPUTextureDimension_2D,
                                         .size   = {(uint32_t)w, (uint32_t)h, 1},
-                                        .format = WGPUTextureFormat_R16Unorm,
+                                        .format = WGPUTextureFormat_R16Float,
                                         .mipLevelCount = 1,
                                         .sampleCount   = 1,
                                       });
 
   wgpuQueueWriteTexture(
     wgpu_context->queue,
-    &(WGPUTexelCopyTextureInfo){.texture = state.tex.heightmap}, pixels,
-    (size_t)(w * h * 2),
+    &(WGPUTexelCopyTextureInfo){.texture = state.tex.heightmap}, half_pixels,
+    count * sizeof(*half_pixels),
     &(WGPUTexelCopyBufferLayout){.bytesPerRow  = (uint32_t)(w * 2),
                                  .rowsPerImage = (uint32_t)h},
     &(WGPUExtent3D){(uint32_t)w, (uint32_t)h, 1});
+  free(half_pixels);
 
   state.tex.heightmap_view = wgpuTextureCreateView(
     state.tex.heightmap, &(WGPUTextureViewDescriptor){
                            .label         = STRVIEW("Heightmap - Texture view"),
-                           .format        = WGPUTextureFormat_R16Unorm,
+                           .format        = WGPUTextureFormat_R16Float,
                            .dimension     = WGPUTextureViewDimension_2D,
                            .mipLevelCount = 1,
                            .arrayLayerCount = 1,
@@ -2161,17 +2188,12 @@ static void shutdown(wgpu_context_t* wgpu_context)
 
 int main(void)
 {
-  static const WGPUFeatureName required_features[1]
-    = {WGPUFeatureName_Unorm16TextureFormats};
-
   wgpu_start(&(wgpu_desc_t){
-    .title                  = "Terrain Tessellation",
-    .init_cb                = init,
-    .frame_cb               = frame,
-    .shutdown_cb            = shutdown,
-    .input_event_cb         = input_event_cb,
-    .required_features      = required_features,
-    .required_feature_count = 1,
+    .title          = "Terrain Tessellation",
+    .init_cb        = init,
+    .frame_cb       = frame,
+    .shutdown_cb    = shutdown,
+    .input_event_cb = input_event_cb,
   });
 
   return EXIT_SUCCESS;
