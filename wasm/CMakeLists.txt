@@ -196,11 +196,13 @@ add_wajic_example(after_the_flood src/examples/after_the_flood.c
         external/stb
         external/sokol
 )
-# after_the_flood builds ~420k vertices and 65k leaf instances on the CPU before
-# uploading them.  Reserve 128 MB.  The system realloc() corrupts the heap (stb
-# uses it to decode PNGs), so it is wrapped (see after_the_flood.c).
+# after_the_flood builds ~750k vertices and 59k leaf instances on the CPU before
+# uploading them.  WAjic's heap starts at the end of the initial memory and ends
+# at 256 MB, so the initial memory is kept small.  The system realloc() corrupts
+# the heap (stb uses it to decode PNGs), so it is wrapped (see
+# after_the_flood.c).
 set_property(TARGET after_the_flood APPEND_STRING PROPERTY
-    LINK_FLAGS " -Xlinker --initial-memory=134217728 -Xlinker --wrap=realloc"
+    LINK_FLAGS " -Xlinker -z -Xlinker stack-size=524288 -Xlinker --initial-memory=16777216 -Xlinker --wrap=realloc"
 )
 
 add_wajic_example(animometer src/examples/animometer.c

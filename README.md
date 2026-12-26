@@ -713,6 +713,12 @@ This example shows how to use a post-processing effect to blend between two scen
 
 Demonstrates spherical environment mapping (matcap shading) on a glTF Chinese Dragon model. Six different material capture textures are stored in a 2D texture array, loaded from a vertically‑stacked PNG atlas. The eye‑space reflection vector is projected onto a sphere to index into the matcap texture, and a GUI slider allows switching between materials at runtime. Ported from the Vulkan [Spherical environment mapping](src/examples/Vulkan/examples/sphericalenvmapping/) example.
 
+#### [After the Flood](src/examples/after_the_flood.c)
+
+A walk through a half-submerged concrete city under an overcast sky, inspired by PlayCanvas' WebGL 2.0 demo [After the Flood](https://playcanv.as/e/p/44MRmJRU/). The whole world (buildings, terrain, trees, materials, lightmaps and sky) is generated at start-up from code, with textures synthesised and BC-compressed by compute shaders and lighting baked into lightmaps on the GPU. Rendering uses GPU-driven cluster culling with a hierarchical depth buffer, planar water reflections with ripples, shadow maps, volumetric fog and light shafts, bloom and HDR tone mapping. Find the red phone booth to trigger the ending flight to the lighthouse.
+
+Controls: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, mouse look, <kbd>Shift</kbd> faster, <kbd>0</kbd>–<kbd>9</kbd> toggle rendering features, <kbd>F</kbd> fly, <kbd>M</kbd> menu (quality levels), <kbd>Esc</kbd> release the mouse. Requires BC texture compression and renderable `rg11b10ufloat` support.
+
 ### Misc
 
 #### [WebGPU Gears](src/examples/gears.c)
