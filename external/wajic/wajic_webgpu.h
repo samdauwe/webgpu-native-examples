@@ -149,6 +149,10 @@ typedef enum WGPUTextureFormat {
     WGPUTextureFormat_Depth32Float     = 0x0000002A,
     WGPUTextureFormat_Depth32FloatStencil8 = 0x0000002B,
     WGPUTextureFormat_R16Unorm         = 0x0000002C,
+    WGPUTextureFormat_BC4RUnorm        = 0x0000002D,
+    WGPUTextureFormat_BC5RGUnorm       = 0x0000002E,
+    WGPUTextureFormat_BC6HRGBUfloat    = 0x0000002F,
+    WGPUTextureFormat_BC7RGBAUnormSrgb = 0x00000030,
     WGPUTextureFormat_Force32          = 0x7FFFFFFF
 } WGPUTextureFormat;
 
@@ -484,8 +488,11 @@ typedef WGPUFlags WGPUMapMode;
 #define WGPUMapMode_Read  0x00000001u
 #define WGPUMapMode_Write 0x00000002u
 
+#define WGPUFeatureName_TextureCompressionBC    0x00000004u
 #define WGPUFeatureName_TimestampQuery          0x00000009u
+#define WGPUFeatureName_RG11B10UfloatRenderable 0x0000000Cu
 #define WGPUFeatureName_Float32Filterable       0x0000000Eu
+#define WGPUFeatureName_Subgroups               0x00000012u
 #define WGPUFeatureName_Unorm16TextureFormats   0x00030002u
 
 typedef struct WGPUFuture { uint64_t id; } WGPUFuture;
@@ -931,7 +938,7 @@ typedef struct WGPUTexelCopyBufferLayout {
 } WGPUTexelCopyBufferLayout;
 
 // WGPUTexelCopyBufferInfo: used as source in wgpuCommandEncoderCopyBufferToTexture.
-// wasm32 layout: +0:nextInChain(4) +4:layout(WGPUTexelCopyBufferLayout=24) +28:buffer(4) => sizeof=32
+// wasm32 layout: +0:nextInChain(4) +8:layout(WGPUTexelCopyBufferLayout=24) +32:buffer(4)
 typedef struct WGPUTexelCopyBufferInfo {
     WGPUChainedStruct const * nextInChain;
     WGPUTexelCopyBufferLayout layout;
@@ -1136,7 +1143,7 @@ WAJIC_LIB_WITH_INIT(WEBGPU,
     }
 
     // Enum-to-string lookup tables
-    var EFmt = ',r8unorm,r8snorm,r8uint,r8sint,r16uint,r16sint,r16float,rg8unorm,rg8snorm,rg8uint,rg8sint,r32float,r32uint,r32sint,rg16uint,rg16sint,rg16float,rgba8unorm,rgba8unorm-srgb,rgba8snorm,rgba8uint,rgba8sint,bgra8unorm,bgra8unorm-srgb,rgb10a2uint,rgb10a2unorm,rg11b10ufloat,rgb9e5ufloat,rg32float,rg32uint,rg32sint,rgba16uint,rgba16sint,rgba16float,rgba32float,rgba32uint,rgba32sint,stencil8,depth16unorm,depth24plus,depth24plus-stencil8,depth32float,depth32float-stencil8,r16unorm'.split(',');
+    var EFmt = ',r8unorm,r8snorm,r8uint,r8sint,r16uint,r16sint,r16float,rg8unorm,rg8snorm,rg8uint,rg8sint,r32float,r32uint,r32sint,rg16uint,rg16sint,rg16float,rgba8unorm,rgba8unorm-srgb,rgba8snorm,rgba8uint,rgba8sint,bgra8unorm,bgra8unorm-srgb,rgb10a2uint,rgb10a2unorm,rg11b10ufloat,rgb9e5ufloat,rg32float,rg32uint,rg32sint,rgba16uint,rgba16sint,rgba16float,rgba32float,rgba32uint,rgba32sint,stencil8,depth16unorm,depth24plus,depth24plus-stencil8,depth32float,depth32float-stencil8,r16unorm,bc4-r-unorm,bc5-rg-unorm,bc6h-rgb-ufloat,bc7-rgba-unorm-srgb'.split(',');
     var EVFmt = ',uint8x2,uint8x4,sint8x2,sint8x4,unorm8x2,unorm8x4,snorm8x2,snorm8x4,uint16x2,uint16x4,sint16x2,sint16x4,unorm16x2,unorm16x4,snorm16x2,snorm16x4,float16x2,float16x4,float32,float32x2,float32x3,float32x4,uint32,uint32x2,uint32x3,uint32x4,sint32,sint32x2,sint32x3,sint32x4,unorm10-10-10-2'.split(',');
     var ETopo = ',point-list,line-list,line-strip,triangle-list,triangle-strip'.split(',');
     var EFace = ',ccw,cw'.split(',');
@@ -1149,7 +1156,7 @@ WAJIC_LIB_WITH_INIT(WEBGPU,
     var EBBType = ',uniform,storage,read-only-storage'.split(',');
     var ESStep = ',,vertex,instance'.split(',');
     var EAlpha = 'auto,opaque,premultiplied,unpremultiplied,inherit'.split(',');
-    var EFeat = { 0x9: 'timestamp-query', 0xe: 'float32-filterable', 0x30002: 'unorm16-texture-formats' }; // WGPUFeatureName -> WebGPU feature string
+    var EFeat = { 0x4: 'texture-compression-bc', 0x9: 'timestamp-query', 0xc: 'rg11b10ufloat-renderable', 0xe: 'float32-filterable', 0x12: 'subgroups', 0x30002: 'unorm16-texture-formats' }; // WGPUFeatureName -> WebGPU feature string
 
     // Read WGPUBlendComponent from ptr (3 x uint32: operation, srcFactor, dstFactor)
     function RdBlend(p) {
@@ -1197,6 +1204,10 @@ WAJIC_LIB_WITH_INIT(WEBGPU,
             var reqFeats = [];
             if (adapterHasTS) reqFeats.push('timestamp-query');
             if (u16FeatName) reqFeats.push(u16FeatName);
+            // Optional features some examples use; requested when available
+            ['texture-compression-bc', 'rg11b10ufloat-renderable', 'subgroups'].forEach(function(f) {
+                if (adapter.features.has(f)) reqFeats.push(f);
+            });
             device = await adapter.requestDevice({
                 requiredFeatures: reqFeats,
                 requiredLimits: reqLimits
@@ -1469,7 +1480,8 @@ WAJIC_LIB(WEBGPU, void, wgpuQueueWriteBuffer,
     var q = Wget(WQ, queue, 'queue', 'wgpuQueueWriteBuffer');
     var b = Wget(WB, buffer, 'buffer', 'wgpuQueueWriteBuffer');
     var off = bufferOffset >>> 0, sz = size >>> 0;
-    q.writeBuffer(b, off, MU8.subarray(data, data + sz));
+    // Pass the whole memory view: no typed array is allocated per write
+    q.writeBuffer(b, off, MU8, data, sz);
 })
 
 // ---- Texture / TextureView -------------------------------------------------
@@ -1916,14 +1928,13 @@ WAJIC_LIB(WEBGPU, void, wgpuCommandEncoderCopyBufferToBuffer,
 WAJIC_LIB(WEBGPU, void, wgpuCommandEncoderCopyBufferToTexture,
     (WGPUCommandEncoder encoder, const void* source, const void* destination, const void* copySize),
 {
-    // WGPUTexelCopyBufferInfo (source): +0:nextInChain(4)
-    // +4:layout(WGPUTexelCopyBufferLayout): +4:nextInChain(4) +8:pad(4)[uint64 align] +12:pad(4) +16:bytesPerRow(4) +20:rowsPerImage(4)
-    // (WGPUTexelCopyBufferLayout.offset is uint64 at +8, low word at +12, but always 0 in practice)
-    // +28:buffer(4) => sizeof=32
+    // WGPUTexelCopyBufferInfo (source): +0:nextInChain(4) [pad4: the layout holds a uint64]
+    // +8:layout(WGPUTexelCopyBufferLayout): +8:nextInChain(4) [pad4] +16:offset(uint64,8) +24:bytesPerRow(4) +28:rowsPerImage(4)
+    // +32:buffer(4)
     // WGPUTexelCopyTextureInfo (destination): +0:nextInChain(4) +4:texture(4) +8:mipLevel(4) +12:origin.x(4) +16:origin.y(4) +20:origin.z(4) +24:aspect(4)
     var enc = Wget(WCE, encoder, 'encoder', 'wgpuCommandEncoderCopyBufferToTexture');
-    var buf = Wget(WB, MU32[(source+28)>>2], 'srcBuf', 'copyB2T');
-    var layout = { offset: MU32[(source+12)>>2], bytesPerRow: MU32[(source+16)>>2], rowsPerImage: MU32[(source+20)>>2] };
+    var buf = Wget(WB, MU32[(source+32)>>2], 'srcBuf', 'copyB2T');
+    var layout = { offset: MU32[(source+16)>>2], bytesPerRow: MU32[(source+24)>>2], rowsPerImage: MU32[(source+28)>>2] };
     var dstTex = Wget(WT, MU32[(destination+4)>>2], 'dstTex', 'copyB2T');
     var dst = { texture: dstTex, mipLevel: MU32[(destination+8)>>2], origin: { x: MU32[(destination+12)>>2], y: MU32[(destination+16)>>2], z: MU32[(destination+20)>>2] } };
     var sz = { width: MU32[copySize>>2], height: MU32[(copySize+4)>>2], depthOrArrayLayers: MU32[(copySize+8)>>2] };
@@ -2031,13 +2042,16 @@ WAJIC_LIB(WEBGPU, void, wgpuComputePassEncoderSetBindGroup,
     (WGPUComputePassEncoder pass, unsigned int groupIndex,
      WGPUBindGroup group, unsigned int dynamicOffsetCount, const unsigned int* dynamicOffsets),
 {
-    var offsets;
+    var p = Wget(WCPE, pass, 'pass', 'setComputeBindGroup');
+    var bg = Wget(WBG, group, 'bindGroup', 'setComputeBindGroup');
     if (dynamicOffsetCount > 0) {
-        offsets = [];
+        var offsets = [];
         for (var i = 0; i < dynamicOffsetCount; i++)
             offsets.push(MU32[(dynamicOffsets>>2)+i]);
+        p.setBindGroup(groupIndex, bg, offsets);
+    } else {
+        p.setBindGroup(groupIndex, bg);
     }
-    Wget(WCPE, pass, 'pass', 'setComputeBindGroup').setBindGroup(groupIndex, Wget(WBG, group, 'bindGroup', 'setComputeBindGroup'), offsets || []);
 })
 
 WAJIC_LIB(WEBGPU, void, wgpuComputePassEncoderDispatchWorkgroups,
@@ -2099,13 +2113,16 @@ WAJIC_LIB(WEBGPU, void, wgpuRenderPassEncoderSetBindGroup,
     (WGPURenderPassEncoder encoder, unsigned int groupIndex,
      WGPUBindGroup group, unsigned int dynamicOffsetCount, const unsigned int* dynamicOffsets),
 {
-    var offsets;
+    var e = Wget(WRPE, encoder, 'encoder', 'setBindGroup');
+    var bg = Wget(WBG, group, 'bindGroup', 'setBindGroup');
     if (dynamicOffsetCount > 0) {
-        offsets = [];
+        var offsets = [];
         for (var i = 0; i < dynamicOffsetCount; i++)
             offsets.push(MU32[(dynamicOffsets>>2)+i]);
+        e.setBindGroup(groupIndex, bg, offsets);
+    } else {
+        e.setBindGroup(groupIndex, bg);
     }
-    Wget(WRPE, encoder, 'encoder', 'setBindGroup').setBindGroup(groupIndex, Wget(WBG, group, 'bindGroup', 'setBindGroup'), offsets || []);
 })
 
 WAJIC_LIB(WEBGPU, void, wgpuRenderPassEncoderSetVertexBuffer,
@@ -2137,6 +2154,18 @@ WAJIC_LIB(WEBGPU, void, wgpuRenderPassEncoderDrawIndexed,
      int baseVertex, unsigned int firstInstance),
 {
     Wget(WRPE, encoder, 'encoder', 'drawIndexed').drawIndexed(indexCount, instanceCount, firstIndex, baseVertex, firstInstance);
+})
+
+WAJIC_LIB(WEBGPU, void, wgpuRenderPassEncoderDrawIndirect,
+    (WGPURenderPassEncoder encoder, WGPUBuffer indirectBuffer, unsigned int indirectOffset),
+{
+    Wget(WRPE, encoder, 'encoder', 'drawIndirect').drawIndirect(Wget(WB, indirectBuffer, 'buffer', 'drawIndirect'), indirectOffset);
+})
+
+WAJIC_LIB(WEBGPU, void, wgpuRenderBundleEncoderDrawIndirect,
+    (WGPURenderBundleEncoder encoder, WGPUBuffer indirectBuffer, unsigned int indirectOffset),
+{
+    Wget(WRBE, encoder, 'encoder', 'drawIndirect').drawIndirect(Wget(WB, indirectBuffer, 'buffer', 'drawIndirect'), indirectOffset);
 })
 
 WAJIC_LIB(WEBGPU, void, wgpuRenderPassEncoderDrawIndexedIndirect,

@@ -97,8 +97,11 @@ function(wajic_use_system_libs target)
     ${_clang_resource_dir}/include
   )
   # Use LINK_FLAGS property — target_link_options doesn't pass -Xlinker per-target
+  # wajic.js starts the heap at the highest wasm global in the last initial
+  # memory page. LLD also exports static data symbols as globals, so __heap_base
+  # has to be exported too, or malloc may hand out memory that holds static data.
   set_property(TARGET ${target} APPEND_STRING PROPERTY
-    LINK_FLAGS " -Xlinker ${emscripten_system}/system.bc -Xlinker -export=malloc -Xlinker -export=free"
+    LINK_FLAGS " -Xlinker ${emscripten_system}/system.bc -Xlinker -export=malloc -Xlinker -export=free -Xlinker -export=__heap_base"
   )
 endfunction()
 
