@@ -224,9 +224,9 @@ static void init_offscreen_attachments(struct wgpu_context_t* wgpu_context)
   /* Color attachment (RGBA8Unorm, used as render target + sampled texture) */
   state.attachments.color_texture = wgpuDeviceCreateTexture(
     device, &(WGPUTextureDescriptor){
-              .label = STRVIEW("Attachment Color - Texture"),
-              .usage = WGPUTextureUsage_RenderAttachment
-                       | WGPUTextureUsage_TextureBinding,
+              .label         = STRVIEW("Attachment Color - Texture"),
+              .usage         = WGPUTextureUsage_RenderAttachment
+                               | WGPUTextureUsage_TextureBinding,
               .dimension     = WGPUTextureDimension_2D,
               .size          = {w, h, 1},
               .format        = WGPUTextureFormat_RGBA8Unorm,
@@ -247,9 +247,9 @@ static void init_offscreen_attachments(struct wgpu_context_t* wgpu_context)
   /* Depth attachment (Depth24PlusStencil8, used as render target + sampled) */
   state.attachments.depth_texture = wgpuDeviceCreateTexture(
     device, &(WGPUTextureDescriptor){
-              .label = STRVIEW("Attachment Depth - Texture"),
-              .usage = WGPUTextureUsage_RenderAttachment
-                       | WGPUTextureUsage_TextureBinding,
+              .label         = STRVIEW("Attachment Depth - Texture"),
+              .usage         = WGPUTextureUsage_RenderAttachment
+                               | WGPUTextureUsage_TextureBinding,
               .dimension     = WGPUTextureDimension_2D,
               .size          = {w, h, 1},
               .format        = WGPUTextureFormat_Depth32Float,
@@ -565,7 +565,7 @@ static void init_bind_groups(struct wgpu_context_t* wgpu_context)
     WGPU_RELEASE_RESOURCE(BindGroup, state.read_bind_group)
     state.read_bind_group = wgpuDeviceCreateBindGroup(
       device, &(WGPUBindGroupDescriptor){
-                .label      = STRVIEW("Attachment Read BG"),
+                .label      = STRVIEW("Attachment Read - Bind group"),
                 .layout     = state.read_bgl,
                 .entryCount = ARRAY_SIZE(entries),
                 .entries    = entries,
