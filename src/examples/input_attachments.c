@@ -623,7 +623,7 @@ static void init_pipelines(struct wgpu_context_t* wgpu_context)
     state.write_pipeline = wgpuDeviceCreateRenderPipeline(
       device,
       &(WGPURenderPipelineDescriptor){
-        .label  = STRVIEW("Attachment Write Pipeline"),
+        .label  = STRVIEW("Attachment Write - Render pipeline"),
         .layout = state.write_pipeline_layout,
         .vertex = {
           .module      = shader,
