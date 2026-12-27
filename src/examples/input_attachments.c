@@ -671,7 +671,7 @@ static void init_pipelines(struct wgpu_context_t* wgpu_context)
     state.read_pipeline = wgpuDeviceCreateRenderPipeline(
       device,
       &(WGPURenderPipelineDescriptor){
-        .label  = STRVIEW("Attachment Read Pipeline"),
+        .label  = STRVIEW("Attachment Read - Render pipeline"),
         .layout = state.read_pipeline_layout,
         .vertex = {
           .module      = shader,
