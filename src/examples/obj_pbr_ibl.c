@@ -1893,8 +1893,8 @@ static void generate_irradiance_map(wgpu_context_t* wgpu_context)
 
   state.irradiance_map_view = wgpuTextureCreateView(
     state.irradiance_map, &(WGPUTextureViewDescriptor){
-                            .label           = STRVIEW("Irradiance map view"),
-                            .format          = WGPUTextureFormat_RGBA16Float,
+                            .label  = STRVIEW("Irradiance map - texture view"),
+                            .format = WGPUTextureFormat_RGBA16Float,
                             .dimension       = WGPUTextureViewDimension_Cube,
                             .baseMipLevel    = 0,
                             .mipLevelCount   = 1,
