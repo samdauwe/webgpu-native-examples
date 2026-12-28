@@ -1879,7 +1879,7 @@ static void generate_irradiance_map(wgpu_context_t* wgpu_context)
   /* Create irradiance map texture */
   state.irradiance_map = wgpuDeviceCreateTexture(
     wgpu_context->device, &(WGPUTextureDescriptor){
-                            .label     = STRVIEW("Irradiance map texture"),
+                            .label     = STRVIEW("Irradiance map - Texture"),
                             .usage     = WGPUTextureUsage_TextureBinding
                                          | WGPUTextureUsage_RenderAttachment,
                             .dimension = WGPUTextureDimension_2D,
