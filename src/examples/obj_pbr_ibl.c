@@ -2007,7 +2007,7 @@ static void generate_irradiance_map(wgpu_context_t* wgpu_context)
   /* Create pipeline */
   WGPUPipelineLayout irradiance_layout = wgpuDeviceCreatePipelineLayout(
     wgpu_context->device, &(WGPUPipelineLayoutDescriptor){
-                            .label = STRVIEW("Irradiance pipeline layout"),
+                            .label = STRVIEW("Irradiance - Pipeline layout"),
                             .bindGroupLayoutCount = 1,
                             .bindGroupLayouts     = &irradiance_bind_layout,
                           });
