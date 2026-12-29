@@ -2021,7 +2021,7 @@ static void generate_irradiance_map(wgpu_context_t* wgpu_context)
   WGPURenderPipeline irradiance_pipeline = wgpuDeviceCreateRenderPipeline(
     wgpu_context->device,
     &(WGPURenderPipelineDescriptor){
-      .label  = STRVIEW("Irradiance pipeline"),
+      .label  = STRVIEW("Irradiance - Render pipeline"),
       .layout = irradiance_layout,
       .vertex = {
         .module      = irradiance_shader,
