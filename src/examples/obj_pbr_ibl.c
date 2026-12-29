@@ -1994,7 +1994,7 @@ static void generate_irradiance_map(wgpu_context_t* wgpu_context)
   WGPUBindGroup irradiance_bind_group = wgpuDeviceCreateBindGroup(
     wgpu_context->device,
     &(WGPUBindGroupDescriptor){
-      .label      = STRVIEW("Irradiance bind group"),
+      .label      = STRVIEW("Irradiance - Bind group"),
       .layout     = irradiance_bind_layout,
       .entryCount = 3,
       .entries    = (WGPUBindGroupEntry[]){
