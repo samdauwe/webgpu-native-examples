@@ -2135,9 +2135,9 @@ static void generate_prefilter_map(wgpu_context_t* wgpu_context)
 
   state.prefilter_map_view = wgpuTextureCreateView(
     state.prefilter_map, &(WGPUTextureViewDescriptor){
-                           .label           = STRVIEW("Prefilter map view"),
-                           .format          = WGPUTextureFormat_RGBA16Float,
-                           .dimension       = WGPUTextureViewDimension_Cube,
+                           .label     = STRVIEW("Prefilter map - Texture view"),
+                           .format    = WGPUTextureFormat_RGBA16Float,
+                           .dimension = WGPUTextureViewDimension_Cube,
                            .baseMipLevel    = 0,
                            .mipLevelCount   = ROUGHNESS_LEVELS,
                            .baseArrayLayer  = 0,
