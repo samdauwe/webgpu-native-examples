@@ -2121,7 +2121,7 @@ static void generate_prefilter_map(wgpu_context_t* wgpu_context)
   /* Create prefilter map texture with mipmaps */
   state.prefilter_map = wgpuDeviceCreateTexture(
     wgpu_context->device, &(WGPUTextureDescriptor){
-                            .label     = STRVIEW("Prefilter map texture"),
+                            .label     = STRVIEW("Prefilter map - Texture"),
                             .usage     = WGPUTextureUsage_TextureBinding
                                          | WGPUTextureUsage_RenderAttachment,
                             .dimension = WGPUTextureDimension_2D,
