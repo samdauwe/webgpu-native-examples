@@ -225,6 +225,17 @@ add_wajic_example(gltf_viewer src/examples/gltf_viewer.c
         external/sokol
 )
 
+add_wajic_example(abyssal_garden src/examples/abyssal_garden.c
+    USE_CIMGUI
+)
+# abyssal_garden generates its world on the CPU (an 80 MB density grid, about
+# two million leaves) before uploading it: its page raises WAjic's 256 MB heap
+# limit.  The initial memory is kept small as the heap starts after it.
+set(HEAP_MAX_abyssal_garden 1073741824)
+set_property(TARGET abyssal_garden APPEND_STRING PROPERTY
+    LINK_FLAGS " -Xlinker -z -Xlinker stack-size=524288 -Xlinker --initial-memory=16777216"
+)
+
 add_wajic_example(a_buffer src/examples/a_buffer.c
     USE_CIMGUI
     EXTRA_SOURCES
@@ -1304,6 +1315,7 @@ set_property(TARGET compute_shader APPEND_STRING PROPERTY
 # Format: "slug|Display Title"  (sorted alphabetically by slug)
 set(WASM_EXAMPLE_TITLES
     "a_buffer|A-Buffer (OIT)"
+    "abyssal_garden|Abyssal Garden"
     "after_the_flood|After the Flood"
     "animometer|Animometer"
     "aquarium|Aquarium"
@@ -1421,6 +1433,11 @@ function(generate_example_html entry)
     list(GET pair 0 EXAMPLE_NAME)
     list(GET pair 1 EXAMPLE_TITLE)
     set(HTML_OUT "${CMAKE_CURRENT_BINARY_DIR}/${EXAMPLE_NAME}.html")
+    # WAjic's heap limit: its 256 MB default unless the example raises it
+    set(EXAMPLE_HEAP_MAX 268435456)
+    if(DEFINED HEAP_MAX_${EXAMPLE_NAME})
+        set(EXAMPLE_HEAP_MAX ${HEAP_MAX_${EXAMPLE_NAME}})
+    endif()
     configure_file(
         "${CMAKE_CURRENT_SOURCE_DIR}/templates/example.html.in"
         "${HTML_OUT}"
@@ -1463,6 +1480,14 @@ add_custom_target(copy_index_html ALL
         "${DIST_DIR}/index.html"
     COMMENT "Copying index.html to dist/wasm/"
 )
+# Building a single example refreshes the index page too
+foreach(entry ${WASM_EXAMPLE_TITLES})
+    string(REPLACE "|" ";" pair "${entry}")
+    list(GET pair 0 _slug)
+    if(TARGET ${_slug})
+        add_dependencies(${_slug} copy_index_html)
+    endif()
+endforeach()
 
 # Symlink assets/ into dist/wasm/ so examples can fetch textures, models, etc.
 # The symlink target is the project-level assets/ directory, two levels up from
