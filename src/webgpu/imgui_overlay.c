@@ -40,16 +40,13 @@ static struct {
   struct ImGuiContext* imgui_context;
   bool initialized;
 
-  /* Font texture */
-  WGPUTexture font_texture;
-  WGPUTextureView font_texture_view;
+  /* Sampler of the atlas textures */
   WGPUSampler font_sampler;
 
   /* Render pipeline */
   WGPURenderPipeline pipeline;
   WGPUPipelineLayout pipeline_layout;
   WGPUBindGroupLayout bind_group_layout;
-  WGPUBindGroup bind_group;
 
   /* Buffers */
   WGPUBuffer vertex_buffer;
@@ -67,9 +64,6 @@ static struct {
  * Internal Helper Functions
  * -------------------------------------------------------------------------- */
 
-/**
- * @brief Create font texture from ImGui font atlas
- */
 /* Map GLFW-compatible keycode_t values to Dear ImGui 1.87+ ImGuiKey enum */
 static ImGuiKey keycode_to_imgui_key(int key_code)
 {
@@ -136,74 +130,11 @@ static ImGuiKey keycode_to_imgui_key(int key_code)
   return ImGuiKey_None;
 }
 
-static void create_font_texture(wgpu_context_t* wgpu_context)
+/**
+ * @brief Create the sampler shared by the font atlas textures
+ */
+static void create_font_sampler(wgpu_context_t* wgpu_context)
 {
-  ImGuiIO* io = igGetIO_Nil();
-
-  /* Build texture atlas */
-  igImFontAtlasBuildMain(io->Fonts);
-  ImTextureData* tex_data    = io->Fonts->TexData;
-  unsigned char* font_pixels = tex_data->Pixels;
-  int font_width             = tex_data->Width;
-  int font_height            = tex_data->Height;
-  int bytes_per_pixel        = tex_data->BytesPerPixel;
-  uint32_t pixels_size_bytes
-    = (uint32_t)(font_width * font_height * bytes_per_pixel);
-
-  /* Create texture */
-  WGPUTextureDescriptor texture_desc = {
-    .label         = STRVIEW("ImGui font texture"),
-    .usage         = WGPUTextureUsage_CopyDst | WGPUTextureUsage_TextureBinding,
-    .dimension     = WGPUTextureDimension_2D,
-    .size          = (WGPUExtent3D){
-      .width              = (uint32_t)font_width,
-      .height             = (uint32_t)font_height,
-      .depthOrArrayLayers = 1,
-    },
-    .format        = WGPUTextureFormat_RGBA8Unorm,
-    .mipLevelCount = 1,
-    .sampleCount   = 1,
-  };
-  overlay_state.font_texture
-    = wgpuDeviceCreateTexture(wgpu_context->device, &texture_desc);
-  ASSERT(overlay_state.font_texture);
-
-  /* Upload texture data */
-  wgpuQueueWriteTexture(
-    wgpu_context->queue,
-    &(WGPUTexelCopyTextureInfo){
-      .texture  = overlay_state.font_texture,
-      .mipLevel = 0,
-      .origin   = (WGPUOrigin3D){0, 0, 0},
-      .aspect   = WGPUTextureAspect_All,
-    },
-    font_pixels, pixels_size_bytes,
-    &(WGPUTexelCopyBufferLayout){
-      .offset       = 0,
-      .bytesPerRow  = (uint32_t)(font_width * bytes_per_pixel),
-      .rowsPerImage = (uint32_t)font_height,
-    },
-    &(WGPUExtent3D){
-      .width              = (uint32_t)font_width,
-      .height             = (uint32_t)font_height,
-      .depthOrArrayLayers = 1,
-    });
-
-  /* Create texture view */
-  overlay_state.font_texture_view = wgpuTextureCreateView(
-    overlay_state.font_texture, &(WGPUTextureViewDescriptor){
-                                  .label  = STRVIEW("ImGui font texture view"),
-                                  .format = WGPUTextureFormat_RGBA8Unorm,
-                                  .dimension      = WGPUTextureViewDimension_2D,
-                                  .baseMipLevel   = 0,
-                                  .mipLevelCount  = 1,
-                                  .baseArrayLayer = 0,
-                                  .arrayLayerCount = 1,
-                                  .aspect          = WGPUTextureAspect_All,
-                                });
-  ASSERT(overlay_state.font_texture_view);
-
-  /* Create sampler */
   overlay_state.font_sampler = wgpuDeviceCreateSampler(
     wgpu_context->device, &(WGPUSamplerDescriptor){
                             .label         = STRVIEW("ImGui font sampler"),
@@ -218,10 +149,104 @@ static void create_font_texture(wgpu_context_t* wgpu_context)
                             .maxAnisotropy = 1,
                           });
   ASSERT(overlay_state.font_sampler);
+}
 
-  /* Store texture ID in ImGui */
-  io->Fonts->TexData->TexID
-    = (ImTextureID)(intptr_t)overlay_state.font_texture_view;
+/* -------------------------------------------------------------------------- *
+ * Atlas textures
+ *
+ * Dear ImGui 1.92 rasterizes glyphs on demand, at the size they are drawn, and
+ * asks the backend to create, update and destroy the atlas textures.
+ * -------------------------------------------------------------------------- */
+
+typedef struct overlay_texture_t {
+  WGPUTexture texture;
+  WGPUTextureView view;
+  WGPUBindGroup bind_group;
+} overlay_texture_t;
+
+static void destroy_texture(ImTextureData* tex)
+{
+  overlay_texture_t* backend = tex->BackendUserData;
+  if (backend) {
+    WGPU_RELEASE_RESOURCE(BindGroup, backend->bind_group)
+    WGPU_RELEASE_RESOURCE(TextureView, backend->view)
+    WGPU_RELEASE_RESOURCE(Texture, backend->texture)
+    free(backend);
+    tex->BackendUserData = NULL;
+  }
+  ImTextureData_SetTexID(tex, 0);
+  ImTextureData_SetStatus(tex, ImTextureStatus_Destroyed);
+}
+
+static void create_texture(wgpu_context_t* wgpu_context, ImTextureData* tex)
+{
+  overlay_texture_t* backend = calloc(1, sizeof(*backend));
+  ASSERT(backend);
+  backend->texture = wgpuDeviceCreateTexture(
+    wgpu_context->device,
+    &(WGPUTextureDescriptor){
+      .label     = STRVIEW("ImGui atlas texture"),
+      .usage     = WGPUTextureUsage_CopyDst | WGPUTextureUsage_TextureBinding,
+      .dimension = WGPUTextureDimension_2D,
+      .size   = (WGPUExtent3D){(uint32_t)tex->Width, (uint32_t)tex->Height, 1},
+      .format = WGPUTextureFormat_RGBA8Unorm,
+      .mipLevelCount = 1,
+      .sampleCount   = 1,
+    });
+  ASSERT(backend->texture);
+  backend->view = wgpuTextureCreateView(backend->texture, NULL);
+  ASSERT(backend->view);
+
+  const WGPUBindGroupEntry bg_entries[3] = {
+    [0] = {.binding = 0, .buffer = overlay_state.uniform_buffer, .size = 64},
+    [1] = {.binding = 1, .sampler = overlay_state.font_sampler},
+    [2] = {.binding = 2, .textureView = backend->view},
+  };
+  backend->bind_group = wgpuDeviceCreateBindGroup(
+    wgpu_context->device, &(WGPUBindGroupDescriptor){
+                            .label      = STRVIEW("ImGui bind group"),
+                            .layout     = overlay_state.bind_group_layout,
+                            .entryCount = 3,
+                            .entries    = bg_entries,
+                          });
+  ASSERT(backend->bind_group);
+
+  tex->BackendUserData = backend;
+  ImTextureData_SetTexID(tex, (ImTextureID)(uintptr_t)backend->bind_group);
+}
+
+/* Applies the texture requests of a frame */
+static void update_texture(wgpu_context_t* wgpu_context, ImTextureData* tex)
+{
+  ImTextureRect rect
+    = {0, 0, (unsigned short)tex->Width, (unsigned short)tex->Height};
+  if (tex->Status == ImTextureStatus_WantCreate) {
+    create_texture(wgpu_context, tex);
+  }
+  else if (tex->Status == ImTextureStatus_WantUpdates) {
+    rect = tex->UpdateRect;
+  }
+  else {
+    if (tex->Status == ImTextureStatus_WantDestroy && tex->UnusedFrames > 0) {
+      destroy_texture(tex);
+    }
+    return;
+  }
+
+  const overlay_texture_t* backend = tex->BackendUserData;
+  const uint32_t pitch = (uint32_t)(tex->Width * tex->BytesPerPixel);
+  wgpuQueueWriteTexture(
+    wgpu_context->queue,
+    &(WGPUTexelCopyTextureInfo){
+      .texture = backend->texture,
+      .origin  = (WGPUOrigin3D){rect.x, rect.y, 0},
+      .aspect  = WGPUTextureAspect_All,
+    },
+    ImTextureData_GetPixelsAt(tex, rect.x, rect.y),
+    (size_t)pitch * (rect.h - 1) + (size_t)rect.w * tex->BytesPerPixel,
+    &(WGPUTexelCopyBufferLayout){.bytesPerRow = pitch, .rowsPerImage = rect.h},
+    &(WGPUExtent3D){rect.w, rect.h, 1});
+  ImTextureData_SetStatus(tex, ImTextureStatus_OK);
 }
 
 /**
@@ -384,37 +409,6 @@ static void create_uniform_buffer(wgpu_context_t* wgpu_context)
 }
 
 /**
- * @brief Create bind group
- */
-static void create_bind_group(wgpu_context_t* wgpu_context)
-{
-  WGPUBindGroupEntry bg_entries[3] = {
-    [0] = (WGPUBindGroupEntry){
-      .binding = 0,
-      .buffer  = overlay_state.uniform_buffer,
-      .size    = 64,
-    },
-    [1] = (WGPUBindGroupEntry){
-      .binding = 1,
-      .sampler = overlay_state.font_sampler,
-    },
-    [2] = (WGPUBindGroupEntry){
-      .binding     = 2,
-      .textureView = overlay_state.font_texture_view,
-    },
-  };
-
-  overlay_state.bind_group = wgpuDeviceCreateBindGroup(
-    wgpu_context->device, &(WGPUBindGroupDescriptor){
-                            .label      = STRVIEW("ImGui bind group"),
-                            .layout     = overlay_state.bind_group_layout,
-                            .entryCount = 3,
-                            .entries    = bg_entries,
-                          });
-  ASSERT(overlay_state.bind_group);
-}
-
-/**
  * @brief Update vertex and index buffers
  */
 static void update_buffers(wgpu_context_t* wgpu_context, ImDrawData* draw_data)
@@ -519,14 +513,19 @@ int imgui_overlay_init(wgpu_context_t* wgpu_context)
   io->DisplayFramebufferScale.x = 1.0f;
   io->DisplayFramebufferScale.y = 1.0f;
 
-  /* Add default font */
-  ImFontAtlas_AddFontDefault(io->Fonts, NULL);
+  /* Glyphs are rasterized at the size they are drawn (see update_texture) */
+  io->BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+  ImGuiPlatformIO* platform_io           = igGetPlatformIO_Nil();
+  platform_io->Renderer_TextureMaxWidth  = 8192;
+  platform_io->Renderer_TextureMaxHeight = 8192;
+
+  /* Default font: the classic 13px bitmap font */
+  ImFontAtlas_AddFontDefaultBitmap(io->Fonts, NULL);
 
   /* Create resources */
-  create_font_texture(wgpu_context);
+  create_font_sampler(wgpu_context);
   create_render_pipeline(wgpu_context);
   create_uniform_buffer(wgpu_context);
-  create_bind_group(wgpu_context);
 
   /* Initialize render pass descriptor */
   overlay_state.color_attachment = (WGPURenderPassColorAttachment){
@@ -571,6 +570,16 @@ void imgui_overlay_render(wgpu_context_t* wgpu_context)
   igRender();
   ImDrawData* draw_data = igGetDrawData();
 
+  /* Upload new glyphs, even when nothing is drawn */
+  if (draw_data->Textures) {
+    for (int i = 0; i < draw_data->Textures->Size; ++i) {
+      ImTextureData* tex = draw_data->Textures->Data[i];
+      if (tex->Status != ImTextureStatus_OK) {
+        update_texture(wgpu_context, tex);
+      }
+    }
+  }
+
   if (draw_data->TotalVtxCount == 0) {
     return;
   }
@@ -605,7 +614,6 @@ void imgui_overlay_render(wgpu_context_t* wgpu_context)
 
   /* Render ImGui draw data */
   wgpuRenderPassEncoderSetPipeline(pass, overlay_state.pipeline);
-  wgpuRenderPassEncoderSetBindGroup(pass, 0, overlay_state.bind_group, 0, NULL);
   wgpuRenderPassEncoderSetVertexBuffer(pass, 0, overlay_state.vertex_buffer, 0,
                                        WGPU_WHOLE_SIZE);
   wgpuRenderPassEncoderSetIndexBuffer(
@@ -617,6 +625,7 @@ void imgui_overlay_render(wgpu_context_t* wgpu_context)
   int global_vtx_offset = 0;
   int global_idx_offset = 0;
   ImVec2 clip_off       = draw_data->DisplayPos;
+  WGPUBindGroup bound   = 0;
   for (int n = 0; n < draw_data->CmdListsCount; n++) {
     const ImDrawList* cmd_list = draw_data->CmdLists.Data[n];
     for (int cmd_i = 0; cmd_i < cmd_list->CmdBuffer.Size; cmd_i++) {
@@ -630,7 +639,11 @@ void imgui_overlay_render(wgpu_context_t* wgpu_context)
           = {pcmd->ClipRect.x - clip_off.x, pcmd->ClipRect.y - clip_off.y};
         ImVec2 clip_max
           = {pcmd->ClipRect.z - clip_off.x, pcmd->ClipRect.w - clip_off.y};
-        if (clip_max.x <= clip_min.x || clip_max.y <= clip_min.y) {
+        /* Nothing to draw: ImGui can leave empty commands (WebGPU warns about
+         * them), and a clipped one still occupies its indices */
+        if (pcmd->ElemCount == 0 || clip_max.x <= clip_min.x
+            || clip_max.y <= clip_min.y) {
+          global_idx_offset += (int)pcmd->ElemCount;
           continue;
         }
 
@@ -638,6 +651,14 @@ void imgui_overlay_render(wgpu_context_t* wgpu_context)
           pass, (uint32_t)clip_min.x, (uint32_t)clip_min.y,
           (uint32_t)(clip_max.x - clip_min.x),
           (uint32_t)(clip_max.y - clip_min.y));
+
+        /* Bind the atlas texture of this command */
+        const WGPUBindGroup group
+          = (WGPUBindGroup)(uintptr_t)ImDrawCmd_GetTexID((ImDrawCmd*)pcmd);
+        if (group != bound) {
+          wgpuRenderPassEncoderSetBindGroup(pass, 0, group, 0, NULL);
+          bound = group;
+        }
 
         /* Draw */
         wgpuRenderPassEncoderDrawIndexed(pass, pcmd->ElemCount, 1,
@@ -751,12 +772,16 @@ void imgui_overlay_shutdown(void)
   WGPU_RELEASE_RESOURCE(RenderPipeline, overlay_state.pipeline)
   WGPU_RELEASE_RESOURCE(PipelineLayout, overlay_state.pipeline_layout)
   WGPU_RELEASE_RESOURCE(BindGroupLayout, overlay_state.bind_group_layout)
-  WGPU_RELEASE_RESOURCE(BindGroup, overlay_state.bind_group)
 
   /* Release font resources */
+  ImGuiPlatformIO* platform_io = igGetPlatformIO_Nil();
+  for (int i = 0; i < platform_io->Textures.Size; ++i) {
+    ImTextureData* tex = platform_io->Textures.Data[i];
+    if (tex->RefCount == 1) {
+      destroy_texture(tex);
+    }
+  }
   WGPU_RELEASE_RESOURCE(Sampler, overlay_state.font_sampler)
-  WGPU_RELEASE_RESOURCE(TextureView, overlay_state.font_texture_view)
-  WGPU_RELEASE_RESOURCE(Texture, overlay_state.font_texture)
 
   /* Destroy ImGui context */
   if (overlay_state.imgui_context) {
