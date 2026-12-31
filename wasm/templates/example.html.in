@@ -70,6 +70,7 @@
   // Set WA.started so the loading overlay is dismissed once WASM starts running.
   var WA = {
     canvas: document.getElementById('wa_canvas'),
+    maxmem: @EXAMPLE_HEAP_MAX@,
     started: function() {
       var el = document.getElementById('loading');
       if (el) {
