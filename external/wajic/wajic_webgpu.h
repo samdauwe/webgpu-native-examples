@@ -869,6 +869,39 @@ typedef struct WGPUBufferMapCallbackInfo {
     void* userdata2;
 } WGPUBufferMapCallbackInfo;
 
+// --- Asynchronous pipeline creation ---
+
+typedef enum WGPUCreatePipelineAsyncStatus {
+    WGPUCreatePipelineAsyncStatus_Success           = 0x00000001,
+    WGPUCreatePipelineAsyncStatus_CallbackCancelled = 0x00000002,
+    WGPUCreatePipelineAsyncStatus_ValidationError   = 0x00000003,
+    WGPUCreatePipelineAsyncStatus_InternalError     = 0x00000004,
+    WGPUCreatePipelineAsyncStatus_Force32           = 0x7FFFFFFF
+} WGPUCreatePipelineAsyncStatus;
+
+typedef void (*WGPUCreateRenderPipelineAsyncCallback)(
+    WGPUCreatePipelineAsyncStatus status, WGPURenderPipeline pipeline,
+    WGPUStringView message, void* userdata1, void* userdata2);
+typedef void (*WGPUCreateComputePipelineAsyncCallback)(
+    WGPUCreatePipelineAsyncStatus status, WGPUComputePipeline pipeline,
+    WGPUStringView message, void* userdata1, void* userdata2);
+
+typedef struct WGPUCreateRenderPipelineAsyncCallbackInfo {
+    WGPUChainedStruct const * nextInChain;
+    WGPUCallbackMode mode;
+    WGPUCreateRenderPipelineAsyncCallback callback;
+    void* userdata1;
+    void* userdata2;
+} WGPUCreateRenderPipelineAsyncCallbackInfo;
+
+typedef struct WGPUCreateComputePipelineAsyncCallbackInfo {
+    WGPUChainedStruct const * nextInChain;
+    WGPUCallbackMode mode;
+    WGPUCreateComputePipelineAsyncCallback callback;
+    void* userdata1;
+    void* userdata2;
+} WGPUCreateComputePipelineAsyncCallbackInfo;
+
 // --- Command encoder ---
 
 typedef struct WGPUCommandEncoderDescriptor {
@@ -1071,6 +1104,23 @@ void WGPUBufMapDone(uint32_t buffer_handle, uint32_t status_u32)
     }
 }
 
+/* Called from JS when a create*PipelineAsync() promise settles. Render and
+ * compute callbacks share their signature (handles are uint32_t). */
+WA_EXPORT(WGPUPipelineDone)
+void WGPUPipelineDone(WGPUCreateRenderPipelineAsyncCallback cb,
+                      uint32_t status_u32, uint32_t pipeline,
+                      const char* message, void* userdata1, void* userdata2)
+{
+    WGPUStringView view = {message, 0};
+    while (message && message[view.length]) {
+        view.length++;
+    }
+    if (cb) {
+        cb((WGPUCreatePipelineAsyncStatus)status_u32, pipeline, view,
+           userdata1, userdata2);
+    }
+}
+
 #endif /* WAJIC_WEBGPU_IMPL */
 
 // ============================================================================
@@ -1162,6 +1212,201 @@ WAJIC_LIB_WITH_INIT(WEBGPU,
     function RdBlend(p) {
         var op = MU32[p>>2], sf = MU32[(p+4)>>2], df = MU32[(p+8)>>2];
         return { operation: EBOp[op]||'add', srcFactor: EBFact[sf]||'one', dstFactor: EBFact[df]||'zero' };
+    }
+
+    // Pipeline descriptors, shared by the sync and async creation functions
+    function WRPDesc(d) {
+        // WGPURenderPipelineDescriptor wasm32 layout:
+        // +0: nextInChain(4) +4: label(8) +12: layout(4)
+        // +16: vertex(WGPUVertexState) +48+: primitive, depthStencil, multisample, fragment
+        // Need to compute vertex state offset and size.
+
+        // WGPUVertexState: +0:nextInChain(4) +4:module(4) +8:entryPoint(8)
+        //                  +16:constantCount(4) +20:constants(4) +24:bufferCount(4) +28:buffers(4)
+        // sizeof = 32, starts at d+16
+
+        var vp = d + 16;
+        var vmod = WSM[MU32[(vp+4)>>2]];
+        var vep = Wsv(vp+8);
+        var vbufCount = MU32[(vp+24)>>2];
+        var vbufPtr = MU32[(vp+28)>>2];
+        var vbufs = [];
+        // WGPUVertexBufferLayout: +0:arrayStride(uint64,8) +8:stepMode(4) +12:attributeCount(4) +16:attributes(4)
+        // sizeof=24 (padded to align 8)
+        for (var i = 0; i < vbufCount; i++) {
+            var bp = vbufPtr + i * 24;
+            var stride = MU32[bp>>2]; // low 32 bits of arrayStride
+            var sm = MU32[(bp+8)>>2];
+            var ac = MU32[(bp+12)>>2];
+            var ap = MU32[(bp+16)>>2];
+            var attrs = [];
+            // WGPUVertexAttribute: +0:format(4) [pad4] +8:offset(uint64,8) +16:shaderLocation(4) [pad4]
+            // sizeof=24
+            for (var j = 0; j < ac; j++) {
+                var a = ap + j * 24;
+                attrs.push({
+                    format: EVFmt[MU32[a>>2]],
+                    offset: MU32[(a+8)>>2], // low 32 bits
+                    shaderLocation: MU32[(a+16)>>2]
+                });
+            }
+            var bl = { arrayStride: stride, attributes: attrs };
+            if (sm >= 2) bl.stepMode = ESStep[sm];
+            vbufs.push(bl);
+        }
+        // WGPUConstantEntry: +0:nextInChain(4) +4:key(WGPUStringView,8) +12:pad(4) +16:value(f64,8) sizeof=24
+        var vcc = MU32[(vp+16)>>2];
+        var vcp = MU32[(vp+20)>>2];
+        var vconsts = undefined;
+        if (vcc && vcp) {
+            vconsts = {};
+            for (var i = 0; i < vcc; i++) {
+                var kp = vcp + i * 24;
+                var k = Wsv(kp + 4);
+                if (k !== undefined) vconsts[k] = GF64()[(kp+16)>>3];
+            }
+        }
+
+        // WGPUPrimitiveState starts at d+48, sizeof=24
+        // +0:nextInChain(4) +4:topology(4) +8:stripIndexFormat(4) +12:frontFace(4) +16:cullMode(4) +20:unclippedDepth(4)
+        var pp = d + 48;
+        var prim = {};
+        var topo = MU32[(pp+4)>>2]; if (topo) prim.topology = ETopo[topo];
+        var sif = MU32[(pp+8)>>2]; if (sif) prim.stripIndexFormat = EIFmt[sif];
+        var ff = MU32[(pp+12)>>2]; if (ff) prim.frontFace = EFace[ff];
+        var cm = MU32[(pp+16)>>2]; if (cm) prim.cullMode = ECull[cm];
+        if (MU32[(pp+20)>>2]) prim.unclippedDepth = true;
+
+        // depthStencil ptr at d+72 (4 bytes)
+        var dsp = MU32[(d+72)>>2];
+        var ds = undefined;
+        if (dsp) {
+            // WGPUDepthStencilState: +0:nextInChain(4) +4:format(4) +8:depthWriteEnabled(4) +12:depthCompare(4)
+            // +16:stencilFront(16) +32:stencilBack(16) +48:stencilReadMask(4) +52:stencilWriteMask(4)
+            // +56:depthBias(4) +60:depthBiasSlopeScale(f32,4) +64:depthBiasClamp(f32,4)
+            var ECmp = [,'never','less','equal','less-equal','greater','not-equal','greater-equal','always'];
+            var ESOp = [,'keep','zero','replace','invert','increment-clamp','decrement-clamp','increment-wrap','decrement-wrap'];
+            ds = {
+                format: EFmt[MU32[(dsp+4)>>2]],
+                depthWriteEnabled: !!MU32[(dsp+8)>>2],
+                depthCompare: ECmp[MU32[(dsp+12)>>2]] || 'always'
+            };
+            // stencilFront: +16: compare(4) failOp(4) depthFailOp(4) passOp(4)
+            var sf = dsp+16;
+            ds.stencilFront = { compare: ECmp[MU32[sf>>2]]||'always', failOp: ESOp[MU32[(sf+4)>>2]]||'keep', depthFailOp: ESOp[MU32[(sf+8)>>2]]||'keep', passOp: ESOp[MU32[(sf+12)>>2]]||'keep' };
+            var sb = dsp+32;
+            ds.stencilBack = { compare: ECmp[MU32[sb>>2]]||'always', failOp: ESOp[MU32[(sb+4)>>2]]||'keep', depthFailOp: ESOp[MU32[(sb+8)>>2]]||'keep', passOp: ESOp[MU32[(sb+12)>>2]]||'keep' };
+            ds.stencilReadMask = MU32[(dsp+48)>>2];
+            ds.stencilWriteMask = MU32[(dsp+52)>>2];
+            ds.depthBias = MI32[(dsp+56)>>2];
+            ds.depthBiasSlopeScale = MF32[(dsp+60)>>2];
+            ds.depthBiasClamp = MF32[(dsp+64)>>2];
+        }
+
+        // WGPUMultisampleState at d+76, sizeof=16
+        // +0:nextInChain(4) +4:count(4) +8:mask(4) +12:alphaToCoverageEnabled(4)
+        var mp = d + 76;
+        var ms = {
+            count: MU32[(mp+4)>>2] || 1,
+            mask: MU32[(mp+8)>>2] || 0xFFFFFFFF,
+            alphaToCoverageEnabled: !!MU32[(mp+12)>>2]
+        };
+
+        // fragment ptr at d+92
+        var fp = MU32[(d+92)>>2];
+        var frag = undefined;
+        if (fp) {
+            // WGPUFragmentState: +0:nextInChain(4) +4:module(4) +8:entryPoint(8)
+            //                    +16:constantCount(4) +20:constants(4) +24:targetCount(4) +28:targets(4)
+            var fmod = WSM[MU32[(fp+4)>>2]];
+            var fep = Wsv(fp+8);
+            var tc = MU32[(fp+24)>>2];
+            var tp = MU32[(fp+28)>>2];
+            var targets = [];
+            // WGPUColorTargetState: +0:nextInChain(4) +4:format(4) +8:blend(ptr,4) +12:writeMask(4) = sizeof 16
+            for (var i = 0; i < tc; i++) {
+                var cp = tp + i * 16;
+                var ct = { format: EFmt[MU32[(cp+4)>>2]] };
+                var wm = MU32[(cp+12)>>2];
+                ct.writeMask = wm;
+                var bptr = MU32[(cp+8)>>2];
+                if (bptr) {
+                    // WGPUBlendState: color(12) + alpha(12) = 24 bytes
+                    ct.blend = { color: RdBlend(bptr), alpha: RdBlend(bptr+12) };
+                }
+                targets.push(ct);
+            }
+            frag = { module: fmod, targets: targets };
+            if (fep) frag.entryPoint = fep;
+            // WGPUConstantEntry: +0:nextInChain(4) +4:key(WGPUStringView,8) +12:pad(4) +16:value(f64,8) sizeof=24
+            var fcc = MU32[(fp+16)>>2];
+            var fcp = MU32[(fp+20)>>2];
+            if (fcc && fcp) {
+                var fconsts = {};
+                for (var i = 0; i < fcc; i++) {
+                    var kp = fcp + i * 24;
+                    var k = Wsv(kp + 4);
+                    if (k !== undefined) fconsts[k] = GF64()[(kp+16)>>3];
+                }
+                frag.constants = fconsts;
+            }
+        }
+
+        var desc = {
+            vertex: { module: vmod, buffers: vbufs },
+            primitive: prim,
+            multisample: ms
+        };
+        if (vep) desc.vertex.entryPoint = vep;
+        if (vconsts) desc.vertex.constants = vconsts;
+        if (ds) desc.depthStencil = ds;
+        if (frag) desc.fragment = frag;
+        var layout = MU32[(d+12)>>2];
+        if (layout) desc.layout = WPL[layout]; else desc.layout = 'auto';
+        return desc;
+    }
+    function WCPDesc(descriptor) {
+        // WGPUComputePipelineDescriptor wasm32:
+        // +0:nextInChain(4) +4:label(8) +12:layout(4)
+        // +16:compute(WGPUProgrammableStageDescriptor)
+        //   +16:nextInChain(4) +20:module(4) +24:entryPoint(8) +32:constantCount(4) +36:constants(4)
+        // WGPUConstantEntry: +0:nextInChain(4) +4:key.data(4) +8:key.len(4) +12:pad(4) +16:value(f64,8) sizeof=24
+        var layout = MU32[(descriptor+12)>>2];
+        var module = MU32[(descriptor+20)>>2];
+        var desc = {
+            layout: layout ? Wget(WPL, layout, 'layout', 'createComputePipeline') : 'auto',
+            compute: { module: Wget(WSM, module, 'shaderModule', 'createComputePipeline') }
+        };
+        var ep = Wsv(descriptor+24);
+        if (ep) desc.compute.entryPoint = ep;
+        var cc = MU32[(descriptor+32)>>2];
+        var cp = MU32[(descriptor+36)>>2];
+        if (cc && cp) {
+            var consts = {};
+            for (var i = 0; i < cc; i++) {
+                var kp = cp + i * 24;
+                var k = Wsv(kp + 4);
+                if (k !== undefined) consts[k] = GF64()[(kp+16)>>3];
+            }
+            desc.compute.constants = consts;
+        }
+        return desc;
+    }
+
+    // Settles a create*PipelineAsync() promise through the C callback
+    function WPipeAsync(promise, table, callbackInfo) {
+        // WGPUCreate*PipelineAsyncCallbackInfo wasm32:
+        // +0:nextInChain(4) +4:mode(4) +8:callback(ptr,4) +12:userdata1(4) +16:userdata2(4)
+        var cb = MU32[(callbackInfo+8)>>2];
+        var ud1 = MU32[(callbackInfo+12)>>2];
+        var ud2 = MU32[(callbackInfo+16)>>2];
+        promise.then(function(pipeline) {
+            ASM.WGPUPipelineDone(cb, 1 /*Success*/, Wnew(table, pipeline), 0, ud1, ud2);
+        }, function(err) {
+            var msg = MStrPut(String(err.message));
+            ASM.WGPUPipelineDone(cb, err.reason === 'internal' ? 4 : 3, 0, msg, ud1, ud2);
+            ASM.free(msg);
+        });
     }
 
     // Async WebGPU device acquisition — runs before main() via WA.preMain hook
@@ -1604,156 +1849,19 @@ WAJIC_LIB(WEBGPU, WGPURenderPipeline, wgpuDeviceCreateRenderPipeline,
     (WGPUDevice device, const void* d),
 {
     var dev = Wget(WD, device, 'device', 'wgpuDeviceCreateRenderPipeline');
-    // WGPURenderPipelineDescriptor wasm32 layout:
-    // +0: nextInChain(4) +4: label(8) +12: layout(4)
-    // +16: vertex(WGPUVertexState) +48+: primitive, depthStencil, multisample, fragment
-    // Need to compute vertex state offset and size.
-
-    // WGPUVertexState: +0:nextInChain(4) +4:module(4) +8:entryPoint(8)
-    //                  +16:constantCount(4) +20:constants(4) +24:bufferCount(4) +28:buffers(4)
-    // sizeof = 32, starts at d+16
-
-    var vp = d + 16;
-    var vmod = WSM[MU32[(vp+4)>>2]];
-    var vep = Wsv(vp+8);
-    var vbufCount = MU32[(vp+24)>>2];
-    var vbufPtr = MU32[(vp+28)>>2];
-    var vbufs = [];
-    // WGPUVertexBufferLayout: +0:arrayStride(uint64,8) +8:stepMode(4) +12:attributeCount(4) +16:attributes(4)
-    // sizeof=24 (padded to align 8)
-    for (var i = 0; i < vbufCount; i++) {
-        var bp = vbufPtr + i * 24;
-        var stride = MU32[bp>>2]; // low 32 bits of arrayStride
-        var sm = MU32[(bp+8)>>2];
-        var ac = MU32[(bp+12)>>2];
-        var ap = MU32[(bp+16)>>2];
-        var attrs = [];
-        // WGPUVertexAttribute: +0:format(4) [pad4] +8:offset(uint64,8) +16:shaderLocation(4) [pad4]
-        // sizeof=24
-        for (var j = 0; j < ac; j++) {
-            var a = ap + j * 24;
-            attrs.push({
-                format: EVFmt[MU32[a>>2]],
-                offset: MU32[(a+8)>>2], // low 32 bits
-                shaderLocation: MU32[(a+16)>>2]
-            });
-        }
-        var bl = { arrayStride: stride, attributes: attrs };
-        if (sm >= 2) bl.stepMode = ESStep[sm];
-        vbufs.push(bl);
-    }
-    // WGPUConstantEntry: +0:nextInChain(4) +4:key(WGPUStringView,8) +12:pad(4) +16:value(f64,8) sizeof=24
-    var vcc = MU32[(vp+16)>>2];
-    var vcp = MU32[(vp+20)>>2];
-    var vconsts = undefined;
-    if (vcc && vcp) {
-        vconsts = {};
-        for (var i = 0; i < vcc; i++) {
-            var kp = vcp + i * 24;
-            var k = Wsv(kp + 4);
-            if (k !== undefined) vconsts[k] = GF64()[(kp+16)>>3];
-        }
-    }
-
-    // WGPUPrimitiveState starts at d+48, sizeof=24
-    // +0:nextInChain(4) +4:topology(4) +8:stripIndexFormat(4) +12:frontFace(4) +16:cullMode(4) +20:unclippedDepth(4)
-    var pp = d + 48;
-    var prim = {};
-    var topo = MU32[(pp+4)>>2]; if (topo) prim.topology = ETopo[topo];
-    var sif = MU32[(pp+8)>>2]; if (sif) prim.stripIndexFormat = EIFmt[sif];
-    var ff = MU32[(pp+12)>>2]; if (ff) prim.frontFace = EFace[ff];
-    var cm = MU32[(pp+16)>>2]; if (cm) prim.cullMode = ECull[cm];
-    if (MU32[(pp+20)>>2]) prim.unclippedDepth = true;
-
-    // depthStencil ptr at d+72 (4 bytes)
-    var dsp = MU32[(d+72)>>2];
-    var ds = undefined;
-    if (dsp) {
-        // WGPUDepthStencilState: +0:nextInChain(4) +4:format(4) +8:depthWriteEnabled(4) +12:depthCompare(4)
-        // +16:stencilFront(16) +32:stencilBack(16) +48:stencilReadMask(4) +52:stencilWriteMask(4)
-        // +56:depthBias(4) +60:depthBiasSlopeScale(f32,4) +64:depthBiasClamp(f32,4)
-        var ECmp = [,'never','less','equal','less-equal','greater','not-equal','greater-equal','always'];
-        var ESOp = [,'keep','zero','replace','invert','increment-clamp','decrement-clamp','increment-wrap','decrement-wrap'];
-        ds = {
-            format: EFmt[MU32[(dsp+4)>>2]],
-            depthWriteEnabled: !!MU32[(dsp+8)>>2],
-            depthCompare: ECmp[MU32[(dsp+12)>>2]] || 'always'
-        };
-        // stencilFront: +16: compare(4) failOp(4) depthFailOp(4) passOp(4)
-        var sf = dsp+16;
-        ds.stencilFront = { compare: ECmp[MU32[sf>>2]]||'always', failOp: ESOp[MU32[(sf+4)>>2]]||'keep', depthFailOp: ESOp[MU32[(sf+8)>>2]]||'keep', passOp: ESOp[MU32[(sf+12)>>2]]||'keep' };
-        var sb = dsp+32;
-        ds.stencilBack = { compare: ECmp[MU32[sb>>2]]||'always', failOp: ESOp[MU32[(sb+4)>>2]]||'keep', depthFailOp: ESOp[MU32[(sb+8)>>2]]||'keep', passOp: ESOp[MU32[(sb+12)>>2]]||'keep' };
-        ds.stencilReadMask = MU32[(dsp+48)>>2];
-        ds.stencilWriteMask = MU32[(dsp+52)>>2];
-        ds.depthBias = MI32[(dsp+56)>>2];
-        ds.depthBiasSlopeScale = MF32[(dsp+60)>>2];
-        ds.depthBiasClamp = MF32[(dsp+64)>>2];
-    }
-
-    // WGPUMultisampleState at d+76, sizeof=16
-    // +0:nextInChain(4) +4:count(4) +8:mask(4) +12:alphaToCoverageEnabled(4)
-    var mp = d + 76;
-    var ms = {
-        count: MU32[(mp+4)>>2] || 1,
-        mask: MU32[(mp+8)>>2] || 0xFFFFFFFF,
-        alphaToCoverageEnabled: !!MU32[(mp+12)>>2]
-    };
-
-    // fragment ptr at d+92
-    var fp = MU32[(d+92)>>2];
-    var frag = undefined;
-    if (fp) {
-        // WGPUFragmentState: +0:nextInChain(4) +4:module(4) +8:entryPoint(8)
-        //                    +16:constantCount(4) +20:constants(4) +24:targetCount(4) +28:targets(4)
-        var fmod = WSM[MU32[(fp+4)>>2]];
-        var fep = Wsv(fp+8);
-        var tc = MU32[(fp+24)>>2];
-        var tp = MU32[(fp+28)>>2];
-        var targets = [];
-        // WGPUColorTargetState: +0:nextInChain(4) +4:format(4) +8:blend(ptr,4) +12:writeMask(4) = sizeof 16
-        for (var i = 0; i < tc; i++) {
-            var cp = tp + i * 16;
-            var ct = { format: EFmt[MU32[(cp+4)>>2]] };
-            var wm = MU32[(cp+12)>>2];
-            ct.writeMask = wm;
-            var bptr = MU32[(cp+8)>>2];
-            if (bptr) {
-                // WGPUBlendState: color(12) + alpha(12) = 24 bytes
-                ct.blend = { color: RdBlend(bptr), alpha: RdBlend(bptr+12) };
-            }
-            targets.push(ct);
-        }
-        frag = { module: fmod, targets: targets };
-        if (fep) frag.entryPoint = fep;
-        // WGPUConstantEntry: +0:nextInChain(4) +4:key(WGPUStringView,8) +12:pad(4) +16:value(f64,8) sizeof=24
-        var fcc = MU32[(fp+16)>>2];
-        var fcp = MU32[(fp+20)>>2];
-        if (fcc && fcp) {
-            var fconsts = {};
-            for (var i = 0; i < fcc; i++) {
-                var kp = fcp + i * 24;
-                var k = Wsv(kp + 4);
-                if (k !== undefined) fconsts[k] = GF64()[(kp+16)>>3];
-            }
-            frag.constants = fconsts;
-        }
-    }
-
-    var desc = {
-        vertex: { module: vmod, buffers: vbufs },
-        primitive: prim,
-        multisample: ms
-    };
-    if (vep) desc.vertex.entryPoint = vep;
-    if (vconsts) desc.vertex.constants = vconsts;
-    if (ds) desc.depthStencil = ds;
-    if (frag) desc.fragment = frag;
-    var layout = MU32[(d+12)>>2];
-    if (layout) desc.layout = WPL[layout]; else desc.layout = 'auto';
-    Wlog('CreateRenderPipeline: topology=' + (prim.topology||'?') + ' targets=' + (frag ? frag.targets.length : 0) + ' vbufs=' + vbufs.length);
+    var desc = WRPDesc(d);
+    Wlog('CreateRenderPipeline: topology=' + (desc.primitive.topology||'?') + ' targets=' + (desc.fragment ? desc.fragment.targets.length : 0) + ' vbufs=' + desc.vertex.buffers.length);
     try { return Wnew(WRP, dev.createRenderPipeline(desc)); }
     catch(err) { abort('WEBGPU', 'wgpuDeviceCreateRenderPipeline failed: ' + err.message + (err.stack ? '\n' + err.stack : '')); }
+})
+
+WAJIC_LIB(WEBGPU, WGPUFuture, wgpuDeviceCreateRenderPipelineAsync,
+    (WGPUDevice device, const void* d,
+     WGPUCreateRenderPipelineAsyncCallbackInfo callbackInfo),
+{
+    var dev = Wget(WD, device, 'device', 'wgpuDeviceCreateRenderPipelineAsync');
+    WPipeAsync(dev.createRenderPipelineAsync(WRPDesc(d)), WRP, callbackInfo);
+    return 0; // WGPUFuture (unused in WAjic)
 })
 
 WAJIC_LIB(WEBGPU, WGPUBindGroupLayout, wgpuRenderPipelineGetBindGroupLayout,
@@ -1972,34 +2080,20 @@ WAJIC_LIB(WEBGPU, void, wgpuCommandEncoderResolveQuerySet,
 
 // ---- Compute pipeline ------------------------------------------------------
 
+WAJIC_LIB(WEBGPU, WGPUFuture, wgpuDeviceCreateComputePipelineAsync,
+    (WGPUDevice device, const void* descriptor,
+     WGPUCreateComputePipelineAsyncCallbackInfo callbackInfo),
+{
+    var dev = Wget(WD, device, 'device', 'wgpuDeviceCreateComputePipelineAsync');
+    WPipeAsync(dev.createComputePipelineAsync(WCPDesc(descriptor)), WCP, callbackInfo);
+    return 0; // WGPUFuture (unused in WAjic)
+})
+
 WAJIC_LIB(WEBGPU, WGPUComputePipeline, wgpuDeviceCreateComputePipeline,
     (WGPUDevice device, const void* descriptor),
 {
-    // WGPUComputePipelineDescriptor wasm32:
-    // +0:nextInChain(4) +4:label(8) +12:layout(4)
-    // +16:compute(WGPUProgrammableStageDescriptor)
-    //   +16:nextInChain(4) +20:module(4) +24:entryPoint(8) +32:constantCount(4) +36:constants(4)
-    // WGPUConstantEntry: +0:nextInChain(4) +4:key.data(4) +8:key.len(4) +12:pad(4) +16:value(f64,8) sizeof=24
     var dev = Wget(WD, device, 'device', 'wgpuDeviceCreateComputePipeline');
-    var layout = MU32[(descriptor+12)>>2];
-    var module = MU32[(descriptor+20)>>2];
-    var desc = {
-        layout: layout ? Wget(WPL, layout, 'layout', 'createComputePipeline') : 'auto',
-        compute: { module: Wget(WSM, module, 'shaderModule', 'createComputePipeline') }
-    };
-    var ep = Wsv(descriptor+24);
-    if (ep) desc.compute.entryPoint = ep;
-    var cc = MU32[(descriptor+32)>>2];
-    var cp = MU32[(descriptor+36)>>2];
-    if (cc && cp) {
-        var consts = {};
-        for (var i = 0; i < cc; i++) {
-            var kp = cp + i * 24;
-            var k = Wsv(kp + 4);
-            if (k !== undefined) consts[k] = GF64()[(kp+16)>>3];
-        }
-        desc.compute.constants = consts;
-    }
+    var desc = WCPDesc(descriptor);
     try { return Wnew(WCP, dev.createComputePipeline(desc)); }
     catch(err) { abort('WEBGPU', 'wgpuDeviceCreateComputePipeline failed: ' + err.message); }
 })
