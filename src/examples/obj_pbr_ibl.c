@@ -2231,7 +2231,7 @@ static void generate_prefilter_map(wgpu_context_t* wgpu_context)
   WGPUBindGroupLayout prefilter_bind_layout = wgpuDeviceCreateBindGroupLayout(
     wgpu_context->device,
     &(WGPUBindGroupLayoutDescriptor){
-      .label      = STRVIEW("Prefilter bind group layout"),
+      .label      = STRVIEW("Prefilter - Bind group layout"),
       .entryCount = 4,
       .entries    = (WGPUBindGroupLayoutEntry[]){
         {
