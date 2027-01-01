@@ -2269,7 +2269,7 @@ static void generate_prefilter_map(wgpu_context_t* wgpu_context)
   WGPUBindGroup prefilter_bind_group = wgpuDeviceCreateBindGroup(
     wgpu_context->device,
     &(WGPUBindGroupDescriptor){
-      .label      = STRVIEW("Prefilter bind group"),
+      .label      = STRVIEW("Prefilter - Bind group"),
       .layout     = prefilter_bind_layout,
       .entryCount = 4,
       .entries    = (WGPUBindGroupEntry[]){
