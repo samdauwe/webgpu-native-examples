@@ -2283,7 +2283,7 @@ static void generate_prefilter_map(wgpu_context_t* wgpu_context)
   /* Create pipeline */
   WGPUPipelineLayout prefilter_layout = wgpuDeviceCreatePipelineLayout(
     wgpu_context->device, &(WGPUPipelineLayoutDescriptor){
-                            .label = STRVIEW("Prefilter pipeline layout"),
+                            .label = STRVIEW("Prefilter - Pipeline layout"),
                             .bindGroupLayoutCount = 1,
                             .bindGroupLayouts     = &prefilter_bind_layout,
                           });
