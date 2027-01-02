@@ -2297,7 +2297,7 @@ static void generate_prefilter_map(wgpu_context_t* wgpu_context)
   WGPURenderPipeline prefilter_pipeline = wgpuDeviceCreateRenderPipeline(
     wgpu_context->device,
     &(WGPURenderPipelineDescriptor){
-      .label  = STRVIEW("Prefilter pipeline"),
+      .label  = STRVIEW("Prefilter - Render pipeline"),
       .layout = prefilter_layout,
       .vertex = {
         .module      = prefilter_shader,
