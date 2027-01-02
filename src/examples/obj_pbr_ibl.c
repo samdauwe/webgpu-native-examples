@@ -2521,7 +2521,7 @@ static void generate_brdf_lut(wgpu_context_t* wgpu_context)
   WGPURenderPipeline brdf_pipeline = wgpuDeviceCreateRenderPipeline(
     wgpu_context->device,
     &(WGPURenderPipelineDescriptor){
-      .label  = STRVIEW("BRDF LUT pipeline"),
+      .label  = STRVIEW("BRDF LUT - Render pipeline"),
       .layout = NULL,
       .vertex = {
         .module     = brdf_shader,
