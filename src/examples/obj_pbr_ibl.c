@@ -2398,7 +2398,7 @@ static void generate_brdf_lut(wgpu_context_t* wgpu_context)
   state.brdf_lookup = wgpuDeviceCreateTexture(
     wgpu_context->device,
     &(WGPUTextureDescriptor){
-      .label = STRVIEW("BRDF LUT texture"),
+      .label = STRVIEW("BRDF LUT - Texture"),
       .usage
       = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_RenderAttachment,
       .dimension = WGPUTextureDimension_2D,
